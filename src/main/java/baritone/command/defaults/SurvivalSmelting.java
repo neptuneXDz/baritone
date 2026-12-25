@@ -86,7 +86,6 @@ final class SurvivalSmelting {
             int slot = findPlayerInventorySlot(menu, input);
             if (slot >= 0) {
                 beginClick(input, player, false);
-                beginClick(fuel, player, false);
                 click(menu, slot, player);
                 return Result.INSERTED;
             }
@@ -95,6 +94,7 @@ final class SurvivalSmelting {
         if (player.getInventory().countItem(fuel) > 0) {
             int slot = findPlayerInventorySlot(menu, fuel);
             if (slot >= 0) {
+                beginClick(fuel, player, false);
                 click(menu, slot, player);
                 return Result.INSERTED;
             }
