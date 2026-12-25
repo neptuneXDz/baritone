@@ -87,6 +87,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         previousItemCount = -1;
         previousGatheringCoal = false;
         crafting.reset();
+        smelting.reset();
         woodPlanksDone = false;
         woodTableDone = false;
         woodSticksDone = false;
@@ -104,6 +105,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void stopInternal() {
+        smelting.reset();
         if (mining) {
             baritone.getMineProcess().cancel();
         }
