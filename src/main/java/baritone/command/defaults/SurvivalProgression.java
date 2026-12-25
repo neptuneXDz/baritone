@@ -38,9 +38,8 @@ import java.util.Locale;
  * Tick-driven survival progression controller.
  *
  * Resource gathering is delegated to Baritone's normal mining process. Crafting
- * is performed only through server-confirmed recipe-book entries and normal
- * container interactions; table placement and smelting remain player-assisted
- * until their safety and interaction flows are implemented.
+ * uses only server-confirmed recipe-book entries and normal container interactions.
+ * Workstation placement is player-aimed, and the player opens the workstation.
  */
 final class SurvivalProgression implements AbstractGameEventListener {
 
@@ -267,11 +266,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
 
     private void runWoodCrafting(net.minecraft.world.entity.player.Player player) {
-        if (woodPlanksDone && woodTableDone && woodSticksDone) {
-            status = "Wood starter materials crafted: planks, crafting table, and sticks. Place the table to continue with 3x3 tools.";
-            return;
-        }
-
         if (!woodPlanksDone) {
             Item planks = woodPlankOutput(player.getInventory());
             if (planks == null) {
