@@ -61,7 +61,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private boolean woodPlanksDone;
     private boolean woodTableDone;
     private boolean woodSticksDone;
+    private boolean woodTablePlacementRequested;
     private boolean ironFurnaceCrafted;
+    private boolean ironFurnacePlacementRequested;
     private boolean ironSmeltingDone;
 
     SurvivalProgression(IBaritone baritone) {
@@ -85,7 +87,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         woodPlanksDone = false;
         woodTableDone = false;
         woodSticksDone = false;
+        woodTablePlacementRequested = false;
         ironFurnaceCrafted = false;
+        ironFurnacePlacementRequested = false;
         ironSmeltingDone = false;
     }
 
@@ -317,7 +321,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            if (tryPlaceHeldBlock(Items.CRAFTING_TABLE)) {
+            if (woodTablePlacementRequested) {
+                status = "Crafting table placed. Open it to continue crafting wooden tools.";
+            } else if (tryPlaceHeldBlock(Items.CRAFTING_TABLE)) {
+                woodTablePlacementRequested = true;
                 status = "Placed crafting table. Open it to continue crafting wooden tools.";
             } else {
                 status = "Wood materials ready. Hold the crafting table and look at a suitable block to place it, then open it.";
@@ -369,7 +376,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 SurvivalCrafting.Result result = crafting.craftMax(Items.FURNACE, recipeBook);
                 if (result == SurvivalCrafting.Result.CRAFTED) {
                     ironFurnaceCrafted = true;
-                    status = tryPlaceHeldBlock(Items.FURNACE)
+                    ironFurnacePlacementRequested = tryPlaceHeldBlock(Items.FURNACE);
+                    status = ironFurnacePlacementRequested
                         ? "Placed furnace. Open it to smelt the raw iron."
                         : "Furnace crafted. Hold it and look at a suitable block to place it, then open it.";
                 } else {
@@ -379,7 +387,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
             }
             if (!ironSmeltingDone) {
                 if (player.getInventory().countItem(Items.RAW_IRON) > 0) {
-                    if (tryPlaceHeldBlock(Items.FURNACE)) {
+                    if (ironFurnacePlacementRequested) {
+                        status = "Furnace placed. Open it; smelting will run while its screen is open.";
+                    } else if (tryPlaceHeldBlock(Items.FURNACE)) {
+                        ironFurnacePlacementRequested = true;
                         status = "Placed furnace. Open it; smelting will run while its screen is open.";
                     } else {
                         status = "Furnace ready. Hold it and look at a suitable block to place it, then open it.";
