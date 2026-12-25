@@ -322,18 +322,20 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!woodTableDone) {
             if (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0) {
                 woodTableDone = true;
-            } else if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
-                status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
+            } else {
+                if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
+                    status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
+                    return;
+                }
+                SurvivalCrafting.Result result = crafting.craftOnce(Items.CRAFTING_TABLE, recipeBook);
+                if (result == SurvivalCrafting.Result.CRAFTED) {
+                    woodTableDone = true;
+                    status = "Crafting table crafted";
+                } else {
+                    status = craftingStatus("Crafting a crafting table", result);
+                }
                 return;
             }
-            SurvivalCrafting.Result result = crafting.craftOnce(Items.CRAFTING_TABLE, recipeBook);
-            if (result == SurvivalCrafting.Result.CRAFTED) {
-                woodTableDone = true;
-                status = "Crafting table crafted";
-            } else {
-                status = craftingStatus("Crafting a crafting table", result);
-            }
-            return;
         }
 
         if (!woodSticksDone) {
