@@ -48,6 +48,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private int failedAttempts;
     private int previousItemCount = -1;
     private boolean previousGatheringCoal;
+    private boolean woodPlanksDone;
+    private boolean woodTableDone;
+    private boolean woodSticksDone;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
@@ -66,6 +69,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         previousItemCount = -1;
         previousGatheringCoal = false;
         crafting.reset();
+        woodPlanksDone = false;
+        woodTableDone = false;
+        woodSticksDone = false;
     }
 
     void stop() {
@@ -200,42 +206,59 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
 
     private void runWoodCrafting(net.minecraft.world.entity.player.Player player) {
-        Item planks = woodPlankOutput(player.getInventory());
-        if (planks == null) {
-            status = "Wood gathered, but no supported log type is available for recipe-book crafting";
+        if (woodPlanksDone && woodTableDone && woodSticksDone) {
+            status = "Wood starter materials crafted: planks, crafting table, and sticks. Place the table to continue with 3x3 tools.";
             return;
         }
 
-        if (!recipeBook.isUnlocked(planks, player.level())) {
-            status = "Waiting for the server to unlock the matching planks recipe";
-            return;
-        }
-        SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
-        if (result != SurvivalCrafting.Result.CRAFTED) {
-            status = craftingStatus("Crafting planks", result);
+        if (!woodPlanksDone) {
+            Item planks = woodPlankOutput(player.getInventory());
+            if (planks == null) {
+                status = "Wood gathered, but no supported log type is available for recipe-book crafting";
+                return;
+            }
+            if (!recipeBook.isUnlocked(planks, player.level())) {
+                status = "Waiting for the server to unlock the matching planks recipe";
+                return;
+            }
+            SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+            if (result == SurvivalCrafting.Result.CRAFTED) {
+                woodPlanksDone = true;
+                status = "Planks crafted";
+            } else {
+                status = craftingStatus("Crafting planks", result);
+            }
             return;
         }
 
-        if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
-            status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
-            return;
-        }
-        result = crafting.craftMax(Items.CRAFTING_TABLE, recipeBook);
-        if (result != SurvivalCrafting.Result.CRAFTED) {
-            status = craftingStatus("Crafting a crafting table", result);
+        if (!woodTableDone) {
+            if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
+                status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
+                return;
+            }
+            SurvivalCrafting.Result result = crafting.craftMax(Items.CRAFTING_TABLE, recipeBook);
+            if (result == SurvivalCrafting.Result.CRAFTED) {
+                woodTableDone = true;
+                status = "Crafting table crafted";
+            } else {
+                status = craftingStatus("Crafting a crafting table", result);
+            }
             return;
         }
 
-        if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
-            status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
-            return;
+        if (!woodSticksDone) {
+            if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
+                status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
+                return;
+            }
+            SurvivalCrafting.Result result = crafting.craftMax(Items.STICK, recipeBook);
+            if (result == SurvivalCrafting.Result.CRAFTED) {
+                woodSticksDone = true;
+                status = "Sticks crafted";
+            } else {
+                status = craftingStatus("Crafting sticks", result);
+            }
         }
-        result = crafting.craftMax(Items.STICK, recipeBook);
-        if (result != SurvivalCrafting.Result.CRAFTED) {
-            status = craftingStatus("Crafting sticks", result);
-            return;
-        }
-        status = "Wood starter materials crafted: planks, crafting table, and sticks. Place the table to continue with 3x3 tools.";
     }
 
     private String craftingStatus(String action, SurvivalCrafting.Result result) {
