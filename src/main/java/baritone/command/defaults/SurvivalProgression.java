@@ -53,6 +53,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private final SurvivalSmelting smelting;
     private Tier tier;
     private boolean mining;
+    private boolean userPaused;
     private String status = "Idle";
     private int retryDelay;
     private int failedAttempts;
@@ -111,7 +112,34 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
         mining = false;
         tier = null;
+        userPaused = false;
         status = "Stopped";
+    }
+
+    boolean pause() {
+        if (tier == null || userPaused) {
+            return false;
+        }
+        if (mining) {
+            baritone.getMineProcess().cancel();
+            mining = false;
+        }
+        smelting.reset();
+        userPaused = true;
+        status = "Paused by user";
+        return true;
+    }
+
+    boolean resume() {
+        if (tier == null || !userPaused) {
+            return false;
+        }
+        userPaused = false;
+        retryDelay = 0;
+        failedAttempts = 0;
+        previousItemCount = -1;
+        status = "Resuming " + tier.name().toLowerCase(Locale.ROOT);
+        return true;
     }
 
     String status() {
@@ -123,7 +151,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     @Override
     public void onTick(TickEvent event) {
-        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null) {
+        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused) {
             return;
         }
         var player = baritone.getPlayerContext().player();
