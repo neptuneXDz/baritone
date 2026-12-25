@@ -322,8 +322,17 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        if (player.getInventory().getNonEquipmentItems().stream().noneMatch(stack -> stack.isEmpty())) {
-            pauseForSafety("Paused: inventory is full");
+        Item expectedDrop = gatheringCoal
+                ? Items.COAL
+                : switch (tier) {
+                    case WOOD -> logForPlanks(woodPlankOutput(player.getInventory()));
+                    case STONE -> Items.COBBLESTONE;
+                    case IRON -> Items.RAW_IRON;
+                    case DIAMOND -> Items.DIAMOND;
+                };
+        if (expectedDrop == null || !hasInventorySpaceFor(player, expectedDrop)) {
+            pauseForSafety("Paused: inventory has no room for " +
+                    (expectedDrop == null ? "gathered resources" : expectedDrop.getDescription().getString()));
             return;
         }
 
