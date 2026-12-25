@@ -322,18 +322,23 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         if (!woodSticksDone) {
-            if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
-                status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
+            if (player.getInventory().countItem(Items.STICK) >= 8) {
+                woodSticksDone = true;
+            } else {
+                if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
+                    status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
+                    return;
+                }
+                // One recipe placement at a time preserves planks for the
+                // wooden tools instead of converting every plank into sticks.
+                SurvivalCrafting.Result result = crafting.craftOnce(Items.STICK, recipeBook);
+                if (result == SurvivalCrafting.Result.CRAFTED) {
+                    status = "Crafted a batch of sticks; preparing the next batch if needed";
+                } else {
+                    status = craftingStatus("Crafting sticks", result);
+                }
                 return;
             }
-            SurvivalCrafting.Result result = crafting.craftMax(Items.STICK, recipeBook);
-            if (result == SurvivalCrafting.Result.CRAFTED) {
-                woodSticksDone = true;
-                status = "Sticks crafted";
-            } else {
-                status = craftingStatus("Crafting sticks", result);
-            }
-            return;
         }
 
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
