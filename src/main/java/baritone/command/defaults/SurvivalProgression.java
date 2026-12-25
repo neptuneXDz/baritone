@@ -163,7 +163,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
             runIronSmelting(player);
             return;
         }
-        if (!(player.containerMenu instanceof net.minecraft.world.inventory.AbstractCraftingMenu)) {
+        // Basic recipes can be placed in the player's 2x2 inventory grid.
+        // The 3x3 tool/armour recipes below still require a CraftingMenu.
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu)
+                && !(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
             pauseForSafety("Paused: close the current container");
             return;
         }
