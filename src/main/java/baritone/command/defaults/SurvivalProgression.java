@@ -391,8 +391,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private void runStoneCrafting(net.minecraft.world.entity.player.Player player) {
         int sticksNeeded = requiredToolSticks(player, Tier.STONE);
-        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
-            status = "Cobblestone gathered. Obtain " + sticksNeeded + " sticks for the missing stone tools.";
+        if (!ensureToolSticks(player, sticksNeeded)) {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
@@ -462,8 +461,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             ironSmeltingDone = true;
         }
         int sticksNeeded = requiredToolSticks(player, Tier.IRON);
-        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
-            status = "Iron ingots ready. Obtain " + sticksNeeded + " sticks for the missing iron tools.";
+        if (!ensureToolSticks(player, sticksNeeded)) {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
@@ -485,8 +483,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private void runDiamondCrafting(net.minecraft.world.entity.player.Player player) {
         int sticksNeeded = requiredToolSticks(player, Tier.DIAMOND);
-        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
-            status = "Diamond gathered. Obtain " + sticksNeeded + " sticks for the missing diamond tools.";
+        if (!ensureToolSticks(player, sticksNeeded)) {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
@@ -716,6 +713,31 @@ final class SurvivalProgression implements AbstractGameEventListener {
      * Each missing tool recipe consumes two sticks. Armour recipes consume none,
      * so tiers resumed with only armour missing must not demand a full set of sticks.
      */
+    /**
+     * Replenishes sticks consumed by earlier tool tiers using an unlocked
+     * vanilla recipe. The 2x2 inventory grid is sufficient; no workstation
+     * placement or recipe-book spoofing is performed.
+     */
+    private boolean ensureToolSticks(net.minecraft.world.entity.player.Player player, int target) {
+        int current = player.getInventory().countItem(Items.STICK);
+        if (current >= target) {
+            return true;
+        }
+        Item planks = woodPlankOutput(player.getInventory());
+        if (planks == null || player.getInventory().countItem(planks) < 2) {
+            status = "Need " + target + " sticks for the missing tools. Gather at least 2 planks to craft more sticks.";
+            return false;
+        }
+        if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
+            status = "Waiting for the server to unlock the sticks recipe";
+            return false;
+        }
+        SurvivalCrafting.Result result = crafting.craftOnce(Items.STICK, recipeBook);
+        status = craftingStatus("Replenishing sticks (" + current + "/" + target + ")", result);
+        return result == SurvivalCrafting.Result.CRAFTED
+                && player.getInventory().countItem(Items.STICK) >= target;
+    }
+
     private int requiredToolSticks(net.minecraft.world.entity.player.Player player, Tier equipmentTier) {
         Item[] tools = switch (equipmentTier) {
             case STONE -> new Item[]{Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL, Items.STONE_SWORD};
