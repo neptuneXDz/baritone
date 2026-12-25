@@ -308,18 +308,18 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 if (player.getInventory().countItem(planks) >= neededPlanks) {
                     woodPlanksDone = true;
                 } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
-                if (!recipeBook.isUnlocked(planks, player.level())) {
-                    status = "Waiting for the server to unlock the matching planks recipe";
+                    if (!recipeBook.isUnlocked(planks, player.level())) {
+                        status = "Waiting for the server to unlock the matching planks recipe";
+                        return;
+                    }
+                    SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+                    if (result == SurvivalCrafting.Result.CRAFTED) {
+                        woodPlanksDone = true;
+                        status = "Planks crafted";
+                    } else {
+                        status = craftingStatus("Crafting planks", result);
+                    }
                     return;
-                }
-                SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
-                if (result == SurvivalCrafting.Result.CRAFTED) {
-                    woodPlanksDone = true;
-                    status = "Planks crafted";
-                } else {
-                    status = craftingStatus("Crafting planks", result);
-                }
-                return;
                 } else {
                     status = "Not enough matching planks. Gather more logs of the same wood type.";
                     return;
