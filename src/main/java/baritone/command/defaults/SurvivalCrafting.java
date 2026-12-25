@@ -101,7 +101,7 @@ final class SurvivalCrafting {
         pendingOutput = output;
         pendingRecipe = recipe.get();
         pendingContainerId = menu.containerId;
-        waitTicks = 2;
+        waitTicks = 10;
         connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, true));
         return Result.REQUESTED;
     }
