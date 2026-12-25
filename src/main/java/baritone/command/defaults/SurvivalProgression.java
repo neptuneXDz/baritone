@@ -296,9 +296,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
                 return;
             }
-            // The complete base set needs 17 planks: four for the table,
-            // four for eight sticks, and nine for the four wooden tools.
-            if (player.getInventory().countItem(planks) >= 17) {
+            // Only gather/craft the planks still needed. Existing tables,
+            // sticks, and wooden tools count toward the tier instead of
+            // forcing the player to craft a duplicate starter set.
+            int neededPlanks = (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0 ? 0 : 4)
+                    + Math.max(0, (8 - player.getInventory().countItem(Items.STICK) + 3) / 4) * 2
+                    + requiredWoodToolPlanks(player);
+            if (player.getInventory().countItem(planks) >= neededPlanks) {
                 woodPlanksDone = true;
             } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
                 if (!recipeBook.isUnlocked(planks, player.level())) {
@@ -626,6 +630,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (inventory.countItem(Items.CRIMSON_STEM) > 0) return Items.CRIMSON_PLANKS;
         if (inventory.countItem(Items.WARPED_STEM) > 0) return Items.WARPED_PLANKS;
         return null;
+    }
+
+    private int requiredWoodToolPlanks(net.minecraft.world.entity.player.Player player) {
+        int required = 0;
+        if (player.getInventory().countItem(Items.WOODEN_PICKAXE) == 0) required += 3;
+        if (player.getInventory().countItem(Items.WOODEN_AXE) == 0) required += 3;
+        if (player.getInventory().countItem(Items.WOODEN_SHOVEL) == 0) required += 1;
+        if (player.getInventory().countItem(Items.WOODEN_SWORD) == 0) required += 2;
+        return required;
     }
 
     private Item logForPlanks(Item planks) {
