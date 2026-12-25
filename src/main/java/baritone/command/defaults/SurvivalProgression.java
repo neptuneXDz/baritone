@@ -155,7 +155,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     @Override
     public void onTick(TickEvent event) {
-        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused) {
+        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused || status.startsWith("Paused:")) {
             return;
         }
         var player = baritone.getPlayerContext().player();
@@ -321,7 +321,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
             mining = false;
         }
         retryDelay = 0;
-        status = reason;
+        // A safety pause must actually stop the tick controller. Prefixing
+        // every reason also makes it resumable through #survival resume.
+        status = reason.startsWith("Paused:") ? reason : "Paused: " + reason;
     }
 
 
