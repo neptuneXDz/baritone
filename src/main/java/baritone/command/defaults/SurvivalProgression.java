@@ -192,7 +192,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             previousItemCount = -1;
         }
         int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
-        int target = gatheringCoal ? 5 : targetCount();
+        int target = gatheringCoal ? 5 : targetCount(player);
         if (count != previousItemCount) {
             previousItemCount = count;
             failedAttempts = 0;
@@ -371,7 +371,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void runIronCrafting(net.minecraft.world.entity.player.Player player) {
-        if (player.getInventory().countItem(Items.IRON_INGOT) < 33) {
+        int requiredIngots = requiredEquipmentMaterials(player, Tier.IRON);\n        if (player.getInventory().countItem(Items.IRON_INGOT) < requiredIngots) {
             if (!ironFurnaceCrafted) {
                 if (player.getInventory().countItem(Items.COBBLESTONE) < 8) {
                     status = "Iron gathered. Complete Stone tier first to obtain 8 cobblestone for a furnace.";
@@ -420,7 +420,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             ironSmeltingDone = true;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            status = "33 iron ingots ready. Open a crafting table to make the full iron equipment set.";
+            status = requiredIngots + " iron ingots ready. Open a crafting table to make the missing iron equipment.";
             return;
         }
 
@@ -468,7 +468,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         SurvivalSmelting.Result result = smelting.tick(
-                Items.RAW_IRON, Items.COAL, Items.IRON_INGOT, 33);
+                Items.RAW_IRON, Items.COAL, Items.IRON_INGOT, requiredEquipmentMaterials(player, Tier.IRON));
         status = switch (result) {
             case NOT_READY -> "Furnace interaction paused: ensure the cursor is empty.";
             case INSERTED -> "Raw iron or coal moved into the furnace; waiting for server updates.";
