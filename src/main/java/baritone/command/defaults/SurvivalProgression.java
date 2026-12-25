@@ -180,7 +180,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < 5;
+        int requiredIron = tier == Tier.IRON ? requiredEquipmentMaterials(player, Tier.IRON) : 0;
+        int coalTarget = tier == Tier.IRON
+                ? Math.max(0, (Math.max(0, requiredIron - player.getInventory().countItem(Items.IRON_INGOT)) + 7) / 8)
+                : 0;
+        boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
             if (mining) {
                 baritone.getMineProcess().cancel();
@@ -192,7 +196,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             previousItemCount = -1;
         }
         int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
-        int target = gatheringCoal ? 5 : targetCount(player);
+        int target = gatheringCoal ? coalTarget : targetCount(player);
         if (count != previousItemCount) {
             previousItemCount = count;
             failedAttempts = 0;
