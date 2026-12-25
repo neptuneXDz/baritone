@@ -800,16 +800,21 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // Accept an equal-or-better pickaxe: a player starting Stone with a
         // stone pickaxe (or Iron with a diamond pickaxe) already meets the
         // harvesting requirement and should not be forced to obtain a weaker one.
-        Item[] suitablePickaxes = switch (item) {
-            case Items.WOODEN_PICKAXE -> new Item[]{Items.WOODEN_PICKAXE, Items.STONE_PICKAXE,
+        Item[] suitablePickaxes;
+        if (item == Items.WOODEN_PICKAXE) {
+            suitablePickaxes = new Item[]{Items.WOODEN_PICKAXE, Items.STONE_PICKAXE,
                     Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
-            case Items.STONE_PICKAXE -> new Item[]{Items.STONE_PICKAXE, Items.IRON_PICKAXE,
+        } else if (item == Items.STONE_PICKAXE) {
+            suitablePickaxes = new Item[]{Items.STONE_PICKAXE, Items.IRON_PICKAXE,
                     Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
-            case Items.IRON_PICKAXE -> new Item[]{Items.IRON_PICKAXE,
+        } else if (item == Items.IRON_PICKAXE) {
+            suitablePickaxes = new Item[]{Items.IRON_PICKAXE,
                     Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
-            case Items.DIAMOND_PICKAXE -> new Item[]{Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
-            default -> new Item[]{item};
-        };
+        } else if (item == Items.DIAMOND_PICKAXE) {
+            suitablePickaxes = new Item[]{Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
+        } else {
+            suitablePickaxes = new Item[]{item};
+        }
         return player.getInventory().getNonEquipmentItems().stream()
                 .anyMatch(stack -> {
                     boolean suitable = false;
