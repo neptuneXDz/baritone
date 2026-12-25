@@ -23,6 +23,8 @@ import baritone.api.event.listener.AbstractGameEventListener;
 import baritone.api.event.events.type.EventState;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 
 import java.util.Locale;
@@ -124,6 +126,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
+        if (nearbyHazard(player, world)) {
+            pauseForSafety("Paused: lava or fire detected nearby");
+            return;
+        }
+
         boolean nearbyHostile = baritone.getPlayerContext().entitiesStream()
                 .filter(entity -> entity instanceof net.minecraft.world.entity.monster.Monster)
                 .anyMatch(entity -> entity.isAlive() && entity.distanceToSqr(player) < 64.0D);
@@ -212,6 +219,23 @@ final class SurvivalProgression implements AbstractGameEventListener {
         retryDelay = 100;
         failedAttempts++;
         status = (gatheringCoal ? "Gathering coal " : "Gathering resources ") + count + "/" + target;
+    }
+
+    private boolean nearbyHazard(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level world) {
+        BlockPos origin = player.blockPosition();
+        // A small local scan is deliberately preferred over expensive path or
+        // chunk-wide inspection; it runs once per client tick while active.
+        for (int x = -2; x <= 2; x++) {
+            for (int y = -1; y <= 2; y++) {
+                for (int z = -2; z <= 2; z++) {
+                    var state = world.getBlockState(origin.offset(x, y, z));
+                    if (state.is(Blocks.LAVA) || state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private void pauseForSafety(String reason) {
