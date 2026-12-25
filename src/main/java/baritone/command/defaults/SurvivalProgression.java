@@ -124,7 +124,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             baritone.getMineProcess().cancel();
             mining = false;
         }
-        smelting.reset();
+        // Keep any in-flight server transfer pending so resume waits for its
+        // inventory confirmation instead of sending a duplicate click.
         userPaused = true;
         status = "Paused by user";
         return true;
