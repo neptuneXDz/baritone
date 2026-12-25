@@ -132,7 +132,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     boolean resume() {
-        if (tier == null || !userPaused) {
+        // Explicit pauses and recoverable safety pauses can both be resumed.
+        // A safety condition that is still present will pause the controller
+        // again on its next tick.
+        if (tier == null || (!userPaused && !status.startsWith("Paused:"))) {
             return false;
         }
         userPaused = false;
