@@ -41,6 +41,10 @@ final class SurvivalSmelting {
     }
 
     private final IBaritone baritone;
+    private Item pendingItem;
+    private int pendingInventoryCount;
+    private int pendingTicks;
+    private boolean pendingCollect;
 
     SurvivalSmelting(IBaritone baritone) {
         this.baritone = baritone;
@@ -55,10 +59,25 @@ final class SurvivalSmelting {
             return Result.NOT_READY;
         }
 
+        // Container clicks are asynchronous. Wait for the server to confirm
+        // each transfer before sending another click, avoiding repeated
+        // shift-click packets while the furnace menu is still synchronizing.
+        if (pendingItem != null) {
+            int current = player.getInventory().countItem(pendingItem);
+            boolean confirmed = pendingCollect
+                    ? current > pendingInventoryCount
+                    : current < pendingInventoryCount;
+            if (confirmed || pendingTicks-- <= 0) {
+                clearPending();
+            }
+            return Result.WAITING;
+        }
+
         var resultSlot = menu.getResultSlot();
         if (resultSlot.hasItem() && resultSlot.getItem().is(output)) {
             int resultIndex = menu.slots.indexOf(resultSlot);
             if (resultIndex < 0) return Result.NOT_READY;
+            beginClick(output, player, true);
             click(menu, resultIndex, player);
             return Result.COLLECTED;
         }
@@ -66,6 +85,8 @@ final class SurvivalSmelting {
         if (player.getInventory().countItem(input) > 0) {
             int slot = findPlayerInventorySlot(menu, input);
             if (slot >= 0) {
+                beginClick(input, player, false);
+                beginClick(fuel, player, false);
                 click(menu, slot, player);
                 return Result.INSERTED;
             }
@@ -86,6 +107,20 @@ final class SurvivalSmelting {
             return Result.COMPLETE;
         }
         return Result.WAITING;
+    }
+
+    private void beginClick(Item item, Player player, boolean collect) {
+        pendingItem = item;
+        pendingInventoryCount = player.getInventory().countItem(item);
+        pendingTicks = 20;
+        pendingCollect = collect;
+    }
+
+    private void clearPending() {
+        pendingItem = null;
+        pendingInventoryCount = 0;
+        pendingTicks = 0;
+        pendingCollect = false;
     }
 
     private int findPlayerInventorySlot(AbstractContainerMenu menu, Item item) {
