@@ -63,6 +63,14 @@ public final class SurvivalCommand extends Command {
                 progression.start(tier);
                 logDirect("Survival progression started: " + tier.name() + ". Use #survival status or #survival stop.");
             }
+            case "pause" -> {
+                args.requireMax(0);
+                logDirect(progression.pause() ? "Survival progression paused. Use #survival resume to continue." : "No active progression to pause.");
+            }
+            case "resume" -> {
+                args.requireMax(0);
+                logDirect(progression.resume() ? "Survival progression resumed." : "Progression is not paused.");
+            }
             case "status" -> {
                 args.requireMax(0);
                 logDirect(progression.status());
@@ -79,7 +87,7 @@ public final class SurvivalCommand extends Command {
     @Override
     public Stream<String> tabComplete(String label, IArgConsumer args) {
         if (!args.hasAny()) {
-            return Stream.of("progression", "status", "stop");
+            return Stream.of("progression", "pause", "resume", "status", "stop");
         }
         if (args.hasExactly(1) && args.peekString().equalsIgnoreCase("progression")) {
             args.get();
@@ -103,6 +111,8 @@ public final class SurvivalCommand extends Command {
                 "> survival progression Stone",
                 "> survival progression Iron",
                 "> survival progression Diamond",
+                "> survival pause",
+                "> survival resume",
                 "> survival status",
                 "> survival stop",
                 "",
@@ -111,7 +121,8 @@ public final class SurvivalCommand extends Command {
                 "stone tools after you open a crafting table. Iron progression crafts a furnace, then",
                 "smelts raw iron while its furnace screen is open, and crafts full iron tools and armour.",
                 "Diamond progression gathers diamonds and crafts all four diamond tools and armour pieces.",
-                "Hold a crafting table or furnace and aim at a block to place it; open the workstation manually."
+                "Hold a crafting table or furnace and aim at a block to place it; open the workstation manually.",
+                "Use survival pause/resume to temporarily suspend or continue the current tier without losing progress."
         );
     }
 }
