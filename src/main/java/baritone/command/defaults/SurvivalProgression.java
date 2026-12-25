@@ -46,6 +46,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private int retryDelay;
     private int failedAttempts;
     private int previousItemCount = -1;
+    private boolean previousGatheringCoal;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
@@ -61,6 +62,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         retryDelay = 0;
         failedAttempts = 0;
         previousItemCount = -1;
+        previousGatheringCoal = false;
     }
 
     void stop() {
@@ -127,6 +129,16 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < 5;
+        if (gatheringCoal != previousGatheringCoal) {
+            if (mining) {
+                baritone.getMineProcess().cancel();
+                mining = false;
+            }
+            previousGatheringCoal = gatheringCoal;
+            retryDelay = 0;
+            failedAttempts = 0;
+            previousItemCount = -1;
+        }
         int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
         int target = gatheringCoal ? 5 : targetCount();
         if (count != previousItemCount) {
