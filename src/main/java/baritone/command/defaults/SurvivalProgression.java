@@ -290,9 +290,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // A prerequisite tool is needed only if this tier still has resources
         // to mine. If the inventory already meets the material target, allow
         // crafting to proceed without requiring an unused pickaxe.
-        if (count < target && requiredPickaxe != null
-                && player.getInventory().countItem(requiredPickaxe) == 0) {
-            pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
+        if (count < target && requiredPickaxe != null && !hasUsableTool(player, requiredPickaxe)) {
+            pauseForSafety("Paused: obtain or repair " + requiredPickaxe.getDescription().getString()
+                    + " before mining this tier");
             return;
         }
         if (count != previousItemCount) {
@@ -794,6 +794,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (planks == Items.WARPED_PLANKS) return Items.WARPED_STEM;
         if (planks == Items.BAMBOO_PLANKS) return Items.BAMBOO_BLOCK;
         return null;
+    }
+
+    private boolean hasUsableTool(net.minecraft.world.entity.player.Player player, Item item) {
+        // Avoid starting a long mining task with a nearly broken prerequisite
+        // pickaxe. Baritone can select any usable copy in the inventory.
+        return player.getInventory().getNonEquipmentItems().stream()
+                .anyMatch(stack -> stack.is(item)
+                        && (!stack.isDamageableItem()
+                        || stack.getMaxDamage() - stack.getDamageValue() > 1));
     }
 
     private Item requiredPickaxe() {
