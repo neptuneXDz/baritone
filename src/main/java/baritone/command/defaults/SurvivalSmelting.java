@@ -50,7 +50,7 @@ final class SurvivalSmelting {
         this.baritone = baritone;
     }
 
-    Result tick(Item input, Item fuel, Item output, int target) {
+    Result tick(Item input, Item[] fuels, Item output, int target) {
         Player player = baritone.getPlayerContext().player();
         if (player == null || !(player.containerMenu instanceof AbstractFurnaceMenu menu)) {
             return Result.NOT_READY;
@@ -91,7 +91,10 @@ final class SurvivalSmelting {
             }
         }
 
-        if (player.getInventory().countItem(fuel) > 0) {
+        for (Item fuel : fuels) {
+            if (fuel == null || player.getInventory().countItem(fuel) == 0) {
+                continue;
+            }
             int slot = findPlayerInventorySlot(menu, fuel);
             if (slot >= 0) {
                 beginClick(fuel, player, false);
