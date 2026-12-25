@@ -82,7 +82,12 @@ final class SurvivalCrafting {
                 return Result.NOT_READY;
             }
             if (resultClickSent) {
-                if (player.getInventory().countItem(output) > inventoryCountBeforeCraft) {
+                // Quick-moving armour from a crafting result may equip it
+                // directly instead of increasing the main inventory count.
+                // Treat that server-confirmed equipment-slot update as success
+                // so the controller does not retry the same recipe.
+                if (player.getInventory().countItem(output) > inventoryCountBeforeCraft
+                        || isEquipped(player, output)) {
                     clearPending();
                     return Result.CRAFTED;
                 }
@@ -132,6 +137,10 @@ final class SurvivalCrafting {
         waitTicks = 10;
         connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, craftAll));
         return Result.REQUESTED;
+    }
+
+    private boolean isEquipped(Player player, Item output) {
+        return player.getArmorSlots().stream().anyMatch(stack -> stack.is(output));
     }
 
     void reset() {
