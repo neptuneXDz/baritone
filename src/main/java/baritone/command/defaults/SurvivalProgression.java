@@ -589,7 +589,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
             status = "Waiting for the server to unlock " + output.getDescription().getString() + " recipe";
             return false;
         }
-        SurvivalCrafting.Result result = crafting.craftMax(output, recipeBook);
+        // Each equipment recipe should be crafted exactly once. Craft-all here
+        // could spend the remaining ingots/diamonds on duplicate tools before
+        // the controller reaches the other missing equipment pieces.
+        SurvivalCrafting.Result result = crafting.craftOnce(output, recipeBook);
         status = craftingStatus("Crafting " + output.getDescription().getString(), result);
         return result == SurvivalCrafting.Result.CRAFTED;
     }
