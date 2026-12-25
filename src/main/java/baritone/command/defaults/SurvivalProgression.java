@@ -258,7 +258,33 @@ final class SurvivalProgression implements AbstractGameEventListener {
             } else {
                 status = craftingStatus("Crafting sticks", result);
             }
+            return;
         }
+
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
+            status = "Wood materials ready. Place the crafting table, then open it to craft wooden tools.";
+            return;
+        }
+
+        if (!craftToolIfMissing(player, Items.WOODEN_PICKAXE)) return;
+        if (!craftToolIfMissing(player, Items.WOODEN_AXE)) return;
+        if (!craftToolIfMissing(player, Items.WOODEN_SHOVEL)) return;
+        if (!craftToolIfMissing(player, Items.WOODEN_SWORD)) return;
+
+        status = "Wood tier complete: planks, crafting table, sticks, and all four wooden tools.";
+    }
+
+    private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
+        if (player.getInventory().countItem(output) > 0) {
+            return true;
+        }
+        if (!recipeBook.isUnlocked(output, player.level())) {
+            status = "Waiting for the server to unlock " + output.getDescription().getString() + " recipe";
+            return false;
+        }
+        SurvivalCrafting.Result result = crafting.craftMax(output, recipeBook);
+        status = craftingStatus("Crafting " + output.getDescription().getString(), result);
+        return result == SurvivalCrafting.Result.CRAFTED;
     }
 
     private String craftingStatus(String action, SurvivalCrafting.Result result) {
