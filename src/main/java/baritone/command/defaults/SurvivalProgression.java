@@ -65,6 +65,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private boolean ironFurnaceCrafted;
     private boolean ironFurnacePlacementRequested;
     private boolean ironSmeltingDone;
+    private BlockPos pendingWorkstationPos;
+    private net.minecraft.world.level.block.Block pendingWorkstationBlock;
+    private int pendingWorkstationTicks;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
@@ -91,6 +94,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         ironFurnaceCrafted = false;
         ironFurnacePlacementRequested = false;
         ironSmeltingDone = false;
+        pendingWorkstationPos = null;
+        pendingWorkstationBlock = null;
+        pendingWorkstationTicks = 0;
     }
 
     void stop() {
@@ -124,6 +130,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             pauseForSafety("Waiting for a loaded world");
             return;
         }
+        verifyWorkstationPlacement(world);
         GameType gameType = baritone.getPlayerContext().playerController().getGameType();
         if (gameType != GameType.SURVIVAL) {
             pauseForSafety("Only runs in Survival mode");
@@ -486,13 +493,49 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 || !player.getMainHandItem().is(expectedItem)) {
             return false;
         }
+        BlockHitResult blockHit = (BlockHitResult) hit;
+        BlockPos placementPos = blockHit.getBlockPos().relative(blockHit.getDirection());
+        net.minecraft.world.level.block.Block expectedBlock =
+                expectedItem == Items.CRAFTING_TABLE ? Blocks.CRAFTING_TABLE : Blocks.FURNACE;
         InteractionResult result = ctx.playerController().processRightClickBlock(
-                player, ctx.world(), InteractionHand.MAIN_HAND, (BlockHitResult) hit);
+                player, ctx.world(), InteractionHand.MAIN_HAND, blockHit);
         if (result == InteractionResult.SUCCESS) {
+            pendingWorkstationPos = placementPos;
+            pendingWorkstationBlock = expectedBlock;
+            pendingWorkstationTicks = 0;
             player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
             return true;
         }
         return false;
+    }
+
+    /**
+     * A client-side SUCCESS only means the interaction was accepted locally.
+     * Confirm the actual block state before considering placement complete.
+     * If the server never places it, clear the request so the player can retry.
+     */
+    private void verifyWorkstationPlacement(net.minecraft.world.level.Level world) {
+        if (pendingWorkstationPos == null || pendingWorkstationBlock == null) {
+            return;
+        }
+        if (world.getBlockState(pendingWorkstationPos).is(pendingWorkstationBlock)) {
+            pendingWorkstationPos = null;
+            pendingWorkstationBlock = null;
+            pendingWorkstationTicks = 0;
+            return;
+        }
+        if (++pendingWorkstationTicks >= 40) {
+            if (pendingWorkstationBlock == Blocks.CRAFTING_TABLE) {
+                woodTablePlacementRequested = false;
+                status = "Crafting-table placement was not confirmed. Hold the table, aim at a suitable block, and retry.";
+            } else if (pendingWorkstationBlock == Blocks.FURNACE) {
+                ironFurnacePlacementRequested = false;
+                status = "Furnace placement was not confirmed. Hold the furnace, aim at a suitable block, and retry.";
+            }
+            pendingWorkstationPos = null;
+            pendingWorkstationBlock = null;
+            pendingWorkstationTicks = 0;
+        }
     }
 
     private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
