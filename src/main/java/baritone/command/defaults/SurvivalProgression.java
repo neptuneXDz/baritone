@@ -44,6 +44,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private final IBaritone baritone;
     private final SurvivalRecipeBook recipeBook;
     private final SurvivalCrafting crafting;
+    private final SurvivalSmelting smelting;
     private Tier tier;
     private boolean mining;
     private String status = "Idle";
@@ -54,11 +55,14 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private boolean woodPlanksDone;
     private boolean woodTableDone;
     private boolean woodSticksDone;
+    private boolean ironFurnaceCrafted;
+    private boolean ironSmeltingDone;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
         this.recipeBook = new SurvivalRecipeBook(baritone);
         this.crafting = new SurvivalCrafting(baritone);
+        this.smelting = new SurvivalSmelting(baritone);
         baritone.getGameEventHandler().registerEventListener(this);
     }
 
@@ -75,6 +79,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
         woodPlanksDone = false;
         woodTableDone = false;
         woodSticksDone = false;
+        ironFurnaceCrafted = false;
+        ironSmeltingDone = false;
     }
 
     void stop() {
@@ -118,9 +124,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        // The inventory's 2x2 crafting grid and a player-opened crafting
-        // table are valid crafting contexts. Pause for unrelated containers
-        // (chests, furnaces, etc.) so the controller never operates their slots.
+        // Furnace interaction is isolated to the Iron tier. Other containers
+        // pause the controller so it cannot operate unrelated inventory slots.
+        if (tier == Tier.IRON && player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu) {
+            runIronSmelting(player);
+            return;
+        }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.AbstractCraftingMenu)) {
             pauseForSafety("Paused: close the current container");
             return;
@@ -165,8 +174,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 runWoodCrafting(player);
             } else if (tier == Tier.STONE) {
                 runStoneCrafting(player);
+            } else if (tier == Tier.IRON) {
+                runIronCrafting(player);
             } else {
-                status = "Gathered " + count + "/" + target + " target items. This tier's crafting/smelting stage is not yet enabled.";
+                status = "Gathered " + count + "/" + target + " target items. Diamond equipment crafting is not yet enabled.";
             }
             return;
         }
@@ -298,6 +309,81 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.STONE_SWORD)) return;
 
         status = "Stone tier complete: cobblestone gathered and all four stone tools crafted.";
+    }
+
+    private void runIronCrafting(net.minecraft.world.entity.player.Player player) {
+        if (player.getInventory().countItem(Items.IRON_INGOT) < 33) {
+            if (!ironFurnaceCrafted) {
+                if (player.getInventory().countItem(Items.COBBLESTONE) < 8) {
+                    status = "Iron gathered. Complete Stone tier first to obtain 8 cobblestone for a furnace.";
+                    return;
+                }
+                if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
+                    status = "Iron gathered. Open a crafting table to make a furnace.";
+                    return;
+                }
+                if (!recipeBook.isUnlocked(Items.FURNACE, player.level())) {
+                    status = "Waiting for the server to unlock the furnace recipe";
+                    return;
+                }
+                SurvivalCrafting.Result result = crafting.craftMax(Items.FURNACE, recipeBook);
+                if (result == SurvivalCrafting.Result.CRAFTED) {
+                    ironFurnaceCrafted = true;
+                    status = "Furnace crafted. Place it and open it to smelt the raw iron.";
+                } else {
+                    status = craftingStatus("Crafting furnace", result);
+                }
+                return;
+            }
+            if (!ironSmeltingDone) {
+                if (player.getInventory().countItem(Items.RAW_IRON) > 0) {
+                    status = "Furnace ready. Place the furnace and open it; smelting will run while its screen is open.";
+                } else {
+                    status = "Waiting for the furnace to finish smelting. Open the furnace to collect the ingots.";
+                }
+                return;
+            }
+            status = "Smelting stage ended before 33 iron ingots were collected. Check the furnace and remaining raw iron.";
+            return;
+        }
+
+        if (!ironSmeltingDone) {
+            ironSmeltingDone = true;
+        }
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
+            status = "33 iron ingots ready. Open a crafting table to make the full iron equipment set.";
+            return;
+        }
+
+        if (!craftToolIfMissing(player, Items.IRON_PICKAXE)) return;
+        if (!craftToolIfMissing(player, Items.IRON_AXE)) return;
+        if (!craftToolIfMissing(player, Items.IRON_SHOVEL)) return;
+        if (!craftToolIfMissing(player, Items.IRON_SWORD)) return;
+        if (!craftToolIfMissing(player, Items.IRON_HELMET)) return;
+        if (!craftToolIfMissing(player, Items.IRON_CHESTPLATE)) return;
+        if (!craftToolIfMissing(player, Items.IRON_LEGGINGS)) return;
+        if (!craftToolIfMissing(player, Items.IRON_BOOTS)) return;
+
+        status = "Iron tier complete: full iron tools and armour crafted.";
+    }
+
+    private void runIronSmelting(net.minecraft.world.entity.player.Player player) {
+        if (!ironFurnaceCrafted) {
+            status = "Open a furnace only after crafting one in the Iron tier.";
+            return;
+        }
+        SurvivalSmelting.Result result = smelting.tick(
+                Items.RAW_IRON, Items.COAL, Items.IRON_INGOT, 33);
+        status = switch (result) {
+            case NOT_READY -> "Furnace interaction paused: ensure the cursor is empty.";
+            case INSERTED -> "Raw iron or coal moved into the furnace; waiting for server updates.";
+            case WAITING -> "Smelting iron. Leave the furnace screen open until all 33 ingots are collected.";
+            case COLLECTED -> "Collected smelted iron; continuing until 33 ingots are in inventory.";
+            case COMPLETE -> {
+                ironSmeltingDone = true;
+                yield "Iron smelting complete. Close the furnace and open a crafting table for equipment.";
+            }
+        };
     }
 
     private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
