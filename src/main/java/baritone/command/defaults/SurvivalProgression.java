@@ -64,7 +64,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private void stopInternal() {
         if (mining) {
             baritone.getMineProcess().cancel();
-            baritone.getPathingBehavior().cancelEverything();
         }
         mining = false;
         tier = null;
@@ -110,13 +109,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (count >= target) {
             if (mining) {
                 baritone.getMineProcess().cancel();
-                baritone.getPathingBehavior().cancelEverything();
                 mining = false;
             }
             status = "Gathered " + count + "/" + target + " target items. Crafting/equipment stage is not yet enabled.";
             return;
         }
 
+        mining = baritone.getMineProcess().isActive();
         if (mining) {
             status = "Gathering " + count + "/" + target;
             return;
@@ -127,7 +126,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             pauseForSafety("No safe gathering targets configured");
             return;
         }
-        baritone.getMineProcess().mineByName(target - count, blocks);
+        baritone.getMineProcess().mineByName(blocks);
         mining = true;
         status = "Gathering " + count + "/" + target;
     }
