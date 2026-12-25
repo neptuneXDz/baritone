@@ -178,7 +178,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             } else if (tier == Tier.IRON) {
                 runIronCrafting(player);
             } else {
-                status = "Gathered " + count + "/" + target + " target items. Diamond equipment crafting is not yet enabled.";
+                runDiamondCrafting(player);
             }
             return;
         }
@@ -366,6 +366,32 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.IRON_BOOTS)) return;
 
         status = "Iron tier complete: full iron tools and armour crafted.";
+    }
+
+    private void runDiamondCrafting(net.minecraft.world.entity.player.Player player) {
+        if (player.getInventory().countItem(Items.IRON_PICKAXE) == 0) {
+            status = "Diamond gathered. Complete Iron tier first to obtain an iron pickaxe.";
+            return;
+        }
+        if (player.getInventory().countItem(Items.STICK) < 8) {
+            status = "Diamond gathered. Obtain at least 8 sticks before crafting the full tool set.";
+            return;
+        }
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
+            status = "33 diamonds ready. Open a crafting table to make the full diamond equipment set.";
+            return;
+        }
+
+        if (!craftToolIfMissing(player, Items.DIAMOND_PICKAXE)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_AXE)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_SHOVEL)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_SWORD)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_HELMET)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_CHESTPLATE)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_LEGGINGS)) return;
+        if (!craftToolIfMissing(player, Items.DIAMOND_BOOTS)) return;
+
+        status = "Diamond tier complete: full diamond tools and armour crafted.";
     }
 
     private void runIronSmelting(net.minecraft.world.entity.player.Player player) {
