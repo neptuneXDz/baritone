@@ -249,7 +249,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        String[] blocks = targetBlocks(gatheringCoal);
+        String[] blocks = targetBlocks(gatheringCoal, player.getInventory());
         if (blocks.length == 0) {
             pauseForSafety("No safe gathering targets configured");
             return;
@@ -744,17 +744,38 @@ final class SurvivalProgression implements AbstractGameEventListener {
         return total;
     }
 
-    private String[] targetBlocks(boolean gatheringCoal) {
+    private String[] targetBlocks(boolean gatheringCoal, net.minecraft.world.entity.player.Inventory inventory) {
         if (gatheringCoal) {
             return new String[]{"coal_ore", "deepslate_coal_ore"};
         }
         return switch (tier) {
-            case WOOD -> new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log",
-                    "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log",
-                    "crimson_stem", "warped_stem"};
+            case WOOD -> {
+                Item planks = woodPlankOutput(inventory);
+                String logName = woodLogBlockName(planks);
+                yield logName == null
+                        ? new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log",
+                                "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log",
+                                "pale_oak_log", "crimson_stem", "warped_stem"}
+                        : new String[]{logName};
+            }
             case STONE -> new String[]{"stone", "cobblestone"};
             case IRON -> new String[]{"iron_ore", "deepslate_iron_ore"};
             case DIAMOND -> new String[]{"diamond_ore", "deepslate_diamond_ore"};
         };
+    }
+
+    private String woodLogBlockName(Item planks) {
+        if (planks == Items.OAK_PLANKS) return "oak_log";
+        if (planks == Items.SPRUCE_PLANKS) return "spruce_log";
+        if (planks == Items.BIRCH_PLANKS) return "birch_log";
+        if (planks == Items.JUNGLE_PLANKS) return "jungle_log";
+        if (planks == Items.ACACIA_PLANKS) return "acacia_log";
+        if (planks == Items.DARK_OAK_PLANKS) return "dark_oak_log";
+        if (planks == Items.MANGROVE_PLANKS) return "mangrove_log";
+        if (planks == Items.CHERRY_PLANKS) return "cherry_log";
+        if (planks == Items.PALE_OAK_PLANKS) return "pale_oak_log";
+        if (planks == Items.CRIMSON_PLANKS) return "crimson_stem";
+        if (planks == Items.WARPED_PLANKS) return "warped_stem";
+        return null;
     }
 }
