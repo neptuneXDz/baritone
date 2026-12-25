@@ -44,6 +44,8 @@ final class SurvivalCrafting {
     private RecipeDisplayId pendingRecipe;
     private int pendingContainerId = -1;
     private int waitTicks;
+    private int inventoryCountBeforeCraft;
+    private boolean resultClickSent;
 
     SurvivalCrafting(IBaritone baritone) {
         this.baritone = baritone;
@@ -68,6 +70,18 @@ final class SurvivalCrafting {
                 clearPending();
                 return Result.NOT_READY;
             }
+            if (resultClickSent) {
+                if (player.getInventory().countItem(output) > inventoryCountBeforeCraft) {
+                    clearPending();
+                    return Result.CRAFTED;
+                }
+                if (waitTicks-- > 0) {
+                    return Result.WAITING_FOR_RESULT;
+                }
+                clearPending();
+                return Result.NOT_READY;
+            }
+
             if (waitTicks-- > 0) {
                 return Result.WAITING_FOR_RESULT;
             }
@@ -81,8 +95,9 @@ final class SurvivalCrafting {
                 }
                 baritone.getPlayerContext().playerController().windowClick(
                         menu.containerId, slotIndex, 0, ContainerInput.QUICK_MOVE, player);
-                clearPending();
-                return Result.CRAFTED;
+                resultClickSent = true;
+                waitTicks = 20;
+                return Result.WAITING_FOR_RESULT;
             }
 
             clearPending();
@@ -101,6 +116,8 @@ final class SurvivalCrafting {
         pendingOutput = output;
         pendingRecipe = recipe.get();
         pendingContainerId = menu.containerId;
+        inventoryCountBeforeCraft = player.getInventory().countItem(output);
+        resultClickSent = false;
         waitTicks = 10;
         connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, true));
         return Result.REQUESTED;
@@ -115,5 +132,7 @@ final class SurvivalCrafting {
         pendingRecipe = null;
         pendingContainerId = -1;
         waitTicks = 0;
+        inventoryCountBeforeCraft = 0;
+        resultClickSent = false;
     }
 }
