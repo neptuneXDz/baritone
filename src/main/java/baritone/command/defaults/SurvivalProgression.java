@@ -377,7 +377,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
             }
             if (!ironSmeltingDone) {
                 if (player.getInventory().countItem(Items.RAW_IRON) > 0) {
-                    status = "Furnace ready. Place the furnace and open it; smelting will run while its screen is open.";
+                    if (tryPlaceHeldBlock(Items.FURNACE)) {
+                        status = "Placed furnace. Open it; smelting will run while its screen is open.";
+                    } else {
+                        status = "Furnace ready. Hold it and look at a suitable block to place it, then open it.";
+                    }
                 } else {
                     status = "Waiting for the furnace to finish smelting. Open the furnace to collect the ingots.";
                 }
