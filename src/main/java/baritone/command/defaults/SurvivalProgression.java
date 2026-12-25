@@ -598,13 +598,49 @@ final class SurvivalProgression implements AbstractGameEventListener {
         };
     }
 
-    private int targetCount() {
+    private int targetCount(net.minecraft.world.entity.player.Player player) {
         return switch (tier) {
             case WOOD -> 8;
-            case STONE -> 32;
-            case IRON -> 33;
-            case DIAMOND -> 33;
+            case STONE -> requiredEquipmentMaterials(player, Tier.STONE);
+            case IRON -> requiredEquipmentMaterials(player, Tier.IRON);
+            case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
         };
+    }
+
+    /**
+     * Counts recipe materials only for equipment that is still missing.
+     * Items in the inventory or currently worn do not add to the gathering
+     * requirement a second time.
+     */
+    private int requiredEquipmentMaterials(net.minecraft.world.entity.player.Player player, Tier equipmentTier) {
+        Item[] outputs = switch (equipmentTier) {
+            case STONE -> new Item[]{Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL, Items.STONE_SWORD};
+            case IRON -> new Item[]{Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.IRON_SWORD,
+                    Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
+            case DIAMOND -> new Item[]{Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL,
+                    Items.DIAMOND_SWORD, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE,
+                    Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
+            case WOOD -> new Item[0];
+        };
+        int required = 0;
+        for (Item output : outputs) {
+            if (player.getInventory().countItem(output) == 0 && !isWearing(player, output)) {
+                required += equipmentMaterialCost(output);
+            }
+        }
+        return required;
+    }
+
+    private int equipmentMaterialCost(Item output) {
+        if (output == Items.STONE_PICKAXE || output == Items.IRON_PICKAXE || output == Items.DIAMOND_PICKAXE
+                || output == Items.STONE_AXE || output == Items.IRON_AXE || output == Items.DIAMOND_AXE) return 3;
+        if (output == Items.STONE_SHOVEL || output == Items.IRON_SHOVEL || output == Items.DIAMOND_SHOVEL) return 1;
+        if (output == Items.STONE_SWORD || output == Items.IRON_SWORD || output == Items.DIAMOND_SWORD) return 2;
+        if (output == Items.IRON_HELMET || output == Items.DIAMOND_HELMET) return 5;
+        if (output == Items.IRON_CHESTPLATE || output == Items.DIAMOND_CHESTPLATE) return 8;
+        if (output == Items.IRON_LEGGINGS || output == Items.DIAMOND_LEGGINGS) return 7;
+        if (output == Items.IRON_BOOTS || output == Items.DIAMOND_BOOTS) return 4;
+        return 0;
     }
 
     private int countTargetItems(net.minecraft.world.entity.player.Inventory inventory) {
