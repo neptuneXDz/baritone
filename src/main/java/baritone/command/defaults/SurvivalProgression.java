@@ -43,6 +43,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private Tier tier;
     private boolean mining;
     private String status = "Idle";
+    private int retryDelay;
+    private int failedAttempts;
+    private int previousItemCount = -1;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
@@ -55,6 +58,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         tier = nextTier;
         mining = false;
         status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
+        retryDelay = 0;
+        failedAttempts = 0;
+        previousItemCount = -1;
     }
 
     void stop() {
@@ -122,6 +128,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
         int count = countTargetItems(player.getInventory());
         int target = targetCount();
+        if (count != previousItemCount) {
+            previousItemCount = count;
+            failedAttempts = 0;
+        }
         if (count >= target) {
             if (mining) {
                 baritone.getMineProcess().cancel();
@@ -136,6 +146,14 @@ final class SurvivalProgression implements AbstractGameEventListener {
             status = "Gathering " + count + "/" + target;
             return;
         }
+        if (retryDelay > 0) {
+            retryDelay--;
+            return;
+        }
+        if (failedAttempts >= 3) {
+            pauseForSafety("Paused: mining could not find a reachable target after 3 attempts");
+            return;
+        }
 
         String[] blocks = targetBlocks();
         if (blocks.length == 0) {
@@ -144,6 +162,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
         baritone.getMineProcess().mineByName(blocks);
         mining = true;
+        retryDelay = 100;
+        failedAttempts++;
         status = "Gathering " + count + "/" + target;
     }
 
@@ -153,6 +173,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             baritone.getPathingBehavior().cancelEverything();
             mining = false;
         }
+        retryDelay = 0;
         status = reason;
     }
 
