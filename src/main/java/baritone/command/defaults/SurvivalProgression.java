@@ -305,7 +305,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
                 return;
             }
-            SurvivalCrafting.Result result = crafting.craftMax(Items.CRAFTING_TABLE, recipeBook);
+            SurvivalCrafting.Result result = crafting.craftOnce(Items.CRAFTING_TABLE, recipeBook);
             if (result == SurvivalCrafting.Result.CRAFTED) {
                 woodTableDone = true;
                 status = "Crafting table crafted";
@@ -383,7 +383,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     status = "Waiting for the server to unlock the furnace recipe";
                     return;
                 }
-                SurvivalCrafting.Result result = crafting.craftMax(Items.FURNACE, recipeBook);
+                SurvivalCrafting.Result result = crafting.craftOnce(Items.FURNACE, recipeBook);
                 if (result == SurvivalCrafting.Result.CRAFTED) {
                     ironFurnaceCrafted = true;
                     ironFurnacePlacementRequested = tryPlaceHeldBlock(Items.FURNACE);
