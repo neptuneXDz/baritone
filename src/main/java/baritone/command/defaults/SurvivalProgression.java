@@ -291,20 +291,23 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private void runWoodCrafting(net.minecraft.world.entity.player.Player player) {
         if (!woodPlanksDone) {
-            Item planks = woodPlankOutput(player.getInventory());
-            if (planks == null) {
-                status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
-                return;
-            }
             // Only gather/craft the planks still needed. Existing tables,
             // sticks, and wooden tools count toward the tier instead of
             // forcing the player to craft a duplicate starter set.
             int neededPlanks = (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0 ? 0 : 4)
                     + Math.max(0, (8 - player.getInventory().countItem(Items.STICK) + 3) / 4) * 2
                     + requiredWoodToolPlanks(player);
-            if (player.getInventory().countItem(planks) >= neededPlanks) {
+            if (neededPlanks == 0) {
                 woodPlanksDone = true;
-            } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
+            } else {
+                Item planks = woodPlankOutput(player.getInventory());
+                if (planks == null) {
+                    status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
+                    return;
+                }
+                if (player.getInventory().countItem(planks) >= neededPlanks) {
+                    woodPlanksDone = true;
+                } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
                 if (!recipeBook.isUnlocked(planks, player.level())) {
                     status = "Waiting for the server to unlock the matching planks recipe";
                     return;
@@ -317,9 +320,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     status = craftingStatus("Crafting planks", result);
                 }
                 return;
-            } else {
-                status = "Not enough matching planks. Gather more logs of the same wood type.";
-                return;
+                } else {
+                    status = "Not enough matching planks. Gather more logs of the same wood type.";
+                    return;
+                }
             }
         }
 
