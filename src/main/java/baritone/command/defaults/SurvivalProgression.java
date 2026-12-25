@@ -163,8 +163,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
             }
             if (tier == Tier.WOOD) {
                 runWoodCrafting(player);
+            } else if (tier == Tier.STONE) {
+                runStoneCrafting(player);
             } else {
-                status = "Gathered " + count + "/" + target + " target items. Crafting/equipment stage is not yet enabled.";
+                status = "Gathered " + count + "/" + target + " target items. This tier's crafting/smelting stage is not yet enabled.";
             }
             return;
         }
@@ -278,6 +280,24 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.WOODEN_SWORD)) return;
 
         status = "Wood tier complete: planks, crafting table, sticks, and all four wooden tools.";
+    }
+
+    private void runStoneCrafting(net.minecraft.world.entity.player.Player player) {
+        if (player.getInventory().countItem(Items.STICK) < 8) {
+            status = "Cobblestone gathered. Complete Wood tier first to obtain at least 8 sticks.";
+            return;
+        }
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
+            status = "Stone materials ready. Place a crafting table and open it to craft stone tools.";
+            return;
+        }
+
+        if (!craftToolIfMissing(player, Items.STONE_PICKAXE)) return;
+        if (!craftToolIfMissing(player, Items.STONE_AXE)) return;
+        if (!craftToolIfMissing(player, Items.STONE_SHOVEL)) return;
+        if (!craftToolIfMissing(player, Items.STONE_SWORD)) return;
+
+        status = "Stone tier complete: cobblestone gathered and all four stone tools crafted.";
     }
 
     private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
