@@ -109,6 +109,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void stopInternal() {
+        // Discard pending server-confirmation state when the user stops or
+        // switches tiers; late inventory updates must not complete an old task.
+        crafting.reset();
         smelting.reset();
         if (mining) {
             baritone.getMineProcess().cancel();
