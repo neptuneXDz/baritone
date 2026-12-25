@@ -169,6 +169,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // Furnace interaction is isolated to the Iron tier and happens only
         // after the common survival and nearby-hostile safety checks above.
         if (tier == Tier.IRON && player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu) {
+            // Opening a furnace is an explicit player action; reuse it even if it
+            // was placed before this progression session.
+            ironFurnaceCrafted = true;
             runIronSmelting(player);
             return;
         }
@@ -402,7 +405,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void runIronCrafting(net.minecraft.world.entity.player.Player player) {
-        int requiredIngots = requiredEquipmentMaterials(player, Tier.IRON);\n        if (player.getInventory().countItem(Items.IRON_INGOT) < requiredIngots) {
+        if (!ironFurnaceCrafted && player.getInventory().countItem(Items.FURNACE) > 0) {
+            ironFurnaceCrafted = true;
+        }
+        int requiredIngots = requiredEquipmentMaterials(player, Tier.IRON);
+        if (player.getInventory().countItem(Items.IRON_INGOT) < requiredIngots) {
             if (!ironFurnaceCrafted) {
                 if (player.getInventory().countItem(Items.COBBLESTONE) < 8) {
                     status = "Iron gathered. Complete Stone tier first to obtain 8 cobblestone for a furnace.";
@@ -443,7 +450,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 }
                 return;
             }
-            status = "Smelting stage ended before 33 iron ingots were collected. Check the furnace and remaining raw iron.";
+            status = "Smelting stage ended before " + requiredIngots + " iron ingots were collected. Check the furnace and remaining raw iron.";
             return;
         }
 
@@ -477,7 +484,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            status = "33 diamonds ready. Open a crafting table to make the full diamond equipment set.";
+            status = requiredEquipmentMaterials(player, Tier.DIAMOND) + " diamonds ready. Open a crafting table to make the missing diamond equipment.";
             return;
         }
 
@@ -503,8 +510,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
         status = switch (result) {
             case NOT_READY -> "Furnace interaction paused: ensure the cursor is empty.";
             case INSERTED -> "Raw iron or coal moved into the furnace; waiting for server updates.";
-            case WAITING -> "Smelting iron. Leave the furnace screen open until all 33 ingots are collected.";
-            case COLLECTED -> "Collected smelted iron; continuing until 33 ingots are in inventory.";
+            case WAITING -> "Smelting iron. Leave the furnace screen open until the required ingots are collected.";
+            case COLLECTED -> "Collected smelted iron; continuing until the required ingots are in inventory.";
             case COMPLETE -> {
                 ironSmeltingDone = true;
                 yield "Iron smelting complete. Close the furnace and open a crafting table for equipment.";
@@ -684,7 +691,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case WOOD -> requiredWoodPlanks(player);
             // Reserve eight cobblestone for the Iron-tier furnace after
             // the missing stone tools have been crafted.
-            case STONE -> requiredEquipmentMaterials(player, Tier.STONE) + 8;
+            case STONE -> requiredEquipmentMaterials(player, Tier.STONE)
+                    + (player.getInventory().countItem(Items.FURNACE) > 0 ? 0 : 8);
             case IRON -> requiredEquipmentMaterials(player, Tier.IRON);
             case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
         };
