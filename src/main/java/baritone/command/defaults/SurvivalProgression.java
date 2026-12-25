@@ -218,7 +218,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // Existing ingots are already smelted and therefore need no fuel.
         int rawIronStillRequired = Math.max(0,
                 requiredIron - player.getInventory().countItem(Items.IRON_INGOT));
-        int coalTarget = tier == Tier.IRON ? (rawIronStillRequired + 7) / 8 : 0;
+        // The furnace transfer shift-clicks the whole raw-iron stack. If
+        // the player already carries more raw iron than the remaining ingot
+        // deficit, fuel must still cover that entire stack; otherwise the
+        // furnace can be left with unprocessed input and no coal.
+        int rawIronToSmelt = Math.max(rawIronStillRequired,
+                player.getInventory().countItem(Items.RAW_IRON));
+        int coalTarget = tier == Tier.IRON ? (rawIronToSmelt + 7) / 8 : 0;
         boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
             if (mining) {
