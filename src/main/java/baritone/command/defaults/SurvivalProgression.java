@@ -28,9 +28,12 @@ import net.minecraft.world.level.GameType;
 import java.util.Locale;
 
 /**
- * Conservative first-stage resource gathering controller for survival progression.
- * It never crafts, places, smelts, or changes inventory slots; those actions are
- * intentionally left to the next progression layer.
+ * Tick-driven survival progression controller.
+ *
+ * Resource gathering is delegated to Baritone's normal mining process. Crafting
+ * is performed only through server-confirmed recipe-book entries and normal
+ * container interactions; table placement and smelting remain player-assisted
+ * until their safety and interaction flows are implemented.
  */
 final class SurvivalProgression implements AbstractGameEventListener {
 
@@ -115,8 +118,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        if (player.containerMenu != player.inventoryMenu) {
-            pauseForSafety("Paused: close the current container or crafting screen");
+        // The inventory's 2x2 crafting grid and a player-opened crafting
+        // table are valid crafting contexts. Pause for unrelated containers
+        // (chests, furnaces, etc.) so the controller never operates their slots.
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.AbstractCraftingMenu)) {
+            pauseForSafety("Paused: close the current container");
             return;
         }
         boolean nearbyHostile = baritone.getPlayerContext().entitiesStream()
