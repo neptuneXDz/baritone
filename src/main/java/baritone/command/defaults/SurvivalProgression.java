@@ -685,6 +685,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (inventory.countItem(Items.PALE_OAK_PLANKS) > 0) return Items.PALE_OAK_PLANKS;
         if (inventory.countItem(Items.CRIMSON_PLANKS) > 0) return Items.CRIMSON_PLANKS;
         if (inventory.countItem(Items.WARPED_PLANKS) > 0) return Items.WARPED_PLANKS;
+        if (inventory.countItem(Items.BAMBOO_PLANKS) > 0) return Items.BAMBOO_PLANKS;
         if (inventory.countItem(Items.OAK_LOG) > 0) return Items.OAK_PLANKS;
         if (inventory.countItem(Items.SPRUCE_LOG) > 0) return Items.SPRUCE_PLANKS;
         if (inventory.countItem(Items.BIRCH_LOG) > 0) return Items.BIRCH_PLANKS;
@@ -696,6 +697,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (inventory.countItem(Items.PALE_OAK_LOG) > 0) return Items.PALE_OAK_PLANKS;
         if (inventory.countItem(Items.CRIMSON_STEM) > 0) return Items.CRIMSON_PLANKS;
         if (inventory.countItem(Items.WARPED_STEM) > 0) return Items.WARPED_PLANKS;
+        if (inventory.countItem(Items.BAMBOO_BLOCK) > 0) return Items.BAMBOO_PLANKS;
         return null;
     }
 
@@ -739,6 +741,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (planks == Items.PALE_OAK_PLANKS) return Items.PALE_OAK_LOG;
         if (planks == Items.CRIMSON_PLANKS) return Items.CRIMSON_STEM;
         if (planks == Items.WARPED_PLANKS) return Items.WARPED_STEM;
+        if (planks == Items.BAMBOO_PLANKS) return Items.BAMBOO_BLOCK;
         return null;
     }
 
@@ -906,6 +909,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (planks == Items.PALE_OAK_PLANKS) return "pale_oak_log";
         if (planks == Items.CRIMSON_PLANKS) return "crimson_stem";
         if (planks == Items.WARPED_PLANKS) return "warped_stem";
+        if (planks == Items.BAMBOO_PLANKS) return "bamboo_block";
         return null;
     }
 }
