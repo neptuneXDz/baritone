@@ -181,13 +181,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         int requiredIron = tier == Tier.IRON ? requiredEquipmentMaterials(player, Tier.IRON) : 0;
-        // Raw iron already in the inventory will also need fuel. Count it
-        // alongside ingots so we do not mine unnecessary coal.
-        // Only raw iron needs fuel. Existing ingots need none; carried raw
-        // iron still needs smelting, up to the remaining equipment requirement.
-        int rawIronToSmelt = Math.min(player.getInventory().countItem(Items.RAW_IRON),
-                Math.max(0, requiredIron - player.getInventory().countItem(Items.IRON_INGOT)));
-        int coalTarget = tier == Tier.IRON ? (rawIronToSmelt + 7) / 8 : 0;
+        // Every missing iron ingot must be smelted from raw iron, whether
+        // that raw iron is already carried or still needs to be mined.
+        // Existing ingots are already smelted and therefore need no fuel.
+        int rawIronStillRequired = Math.max(0,
+                requiredIron - player.getInventory().countItem(Items.IRON_INGOT));
+        int coalTarget = tier == Tier.IRON ? (rawIronStillRequired + 7) / 8 : 0;
         boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
             if (mining) {
