@@ -724,8 +724,21 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return true;
         }
         Item planks = woodPlankOutput(player.getInventory());
-        if (planks == null || player.getInventory().countItem(planks) < 2) {
-            status = "Need " + target + " sticks for the missing tools. Gather at least 2 planks to craft more sticks.";
+        if (planks == null) {
+            status = "Need " + target + " sticks for the missing tools. Gather logs or planks first.";
+            return false;
+        }
+        if (player.getInventory().countItem(planks) < 2) {
+            Item log = logForPlanks(planks);
+            if (log != null && player.getInventory().countItem(log) > 0
+                    && recipeBook.isUnlocked(planks, player.level())) {
+                SurvivalCrafting.Result plankResult = crafting.craftMax(planks, recipeBook);
+                status = craftingStatus("Crafting planks for sticks", plankResult);
+            } else if (!recipeBook.isUnlocked(planks, player.level())) {
+                status = "Waiting for the server to unlock the matching planks recipe";
+            } else {
+                status = "Need " + target + " sticks for the missing tools. Gather at least 2 matching planks.";
+            }
             return false;
         }
         if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
