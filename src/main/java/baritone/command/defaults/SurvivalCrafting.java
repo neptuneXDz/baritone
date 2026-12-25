@@ -53,6 +53,14 @@ final class SurvivalCrafting {
     }
 
     Result craftMax(Item output, SurvivalRecipeBook recipeBook) {
+        return craft(output, recipeBook, true);
+    }
+
+    Result craftOnce(Item output, SurvivalRecipeBook recipeBook) {
+        return craft(output, recipeBook, false);
+    }
+
+    private Result craft(Item output, SurvivalRecipeBook recipeBook, boolean craftAll) {
         Player player = baritone.getPlayerContext().player();
         if (player == null || output == null) {
             return Result.NOT_READY;
@@ -122,7 +130,7 @@ final class SurvivalCrafting {
         inventoryCountBeforeCraft = player.getInventory().countItem(output);
         resultClickSent = false;
         waitTicks = 10;
-        connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, true));
+        connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, craftAll));
         return Result.REQUESTED;
     }
 
