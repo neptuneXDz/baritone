@@ -204,9 +204,17 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        mining = baritone.getMineProcess().isActive();
-        if (mining) {
+        if (mining && baritone.getMineProcess().isActive()) {
             status = (gatheringCoal ? "Gathering coal " : "Gathering resources ") + count + "/" + target;
+            return;
+        }
+        if (mining) {
+            // Our own mining process ended; retain the retry cooldown but do
+            // not mistake a separate Baritone process for ours.
+            mining = false;
+        }
+        if (baritone.getMineProcess().isActive()) {
+            pauseForSafety("Paused: another Baritone mining task is active; stop it before progression resumes");
             return;
         }
         if (retryDelay > 0) {
