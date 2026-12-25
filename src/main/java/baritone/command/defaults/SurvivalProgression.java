@@ -228,7 +228,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             tickEventsReceived++;
             lastTickEvent = event.getType() + "/" + event.getState() + "#" + event.getCount();
         }
-        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused || completed || status.startsWith("Paused:")) {
+        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.PRE || tier == null || userPaused || completed || status.startsWith("Paused:")) {
             return;
         }
         var player = baritone.getPlayerContext().player();
