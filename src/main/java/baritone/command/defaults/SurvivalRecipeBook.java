@@ -67,9 +67,10 @@ final class SurvivalRecipeBook implements AbstractGameEventListener {
 
     @Override
     public void onWorldEvent(WorldEvent event) {
-        if (event.getWorld() == null) {
-            unlocked.clear();
-        }
+        // Recipe display ids are scoped to the current connection/world session.
+        // Clear on both unload and load so entries from a previous server can
+        // never be mistaken for recipes unlocked in the newly joined world.
+        unlocked.clear();
     }
 
     boolean isUnlocked(Item result, Level level) {
