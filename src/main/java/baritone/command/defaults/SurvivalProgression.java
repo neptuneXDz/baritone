@@ -160,16 +160,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        Item requiredPickaxe = requiredPickaxe();
-        // Do not block a tier that already has all of its required outputs.
-        // The prerequisite pickaxe is needed only while this tier still has
-        // materials to gather; otherwise an already-complete tier can finish.
-        if (requiredPickaxe != null && targetCount(player) > 0
-                && player.getInventory().countItem(requiredPickaxe) == 0) {
-            pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
-            return;
-        }
-
         // Furnace interaction is isolated to the Iron tier and happens only
         // after the common survival and nearby-hostile safety checks above.
         if (tier == Tier.IRON && player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu) {
@@ -207,6 +197,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
         int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
         int target = gatheringCoal ? coalTarget : targetCount(player);
+        Item requiredPickaxe = requiredPickaxe();
+        // A prerequisite tool is needed only if this tier still has resources
+        // to mine. If the inventory already meets the material target, allow
+        // crafting to proceed without requiring an unused pickaxe.
+        if (count < target && requiredPickaxe != null
+                && player.getInventory().countItem(requiredPickaxe) == 0) {
+            pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
+            return;
+        }
         if (count != previousItemCount) {
             previousItemCount = count;
             failedAttempts = 0;
