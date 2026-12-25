@@ -390,8 +390,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void runStoneCrafting(net.minecraft.world.entity.player.Player player) {
-        if (player.getInventory().countItem(Items.STICK) < 8) {
-            status = "Cobblestone gathered. Complete Wood tier first to obtain at least 8 sticks.";
+        int sticksNeeded = requiredToolSticks(player, Tier.STONE);
+        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
+            status = "Cobblestone gathered. Obtain " + sticksNeeded + " sticks for the missing stone tools.";
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
@@ -460,6 +461,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!ironSmeltingDone) {
             ironSmeltingDone = true;
         }
+        int sticksNeeded = requiredToolSticks(player, Tier.IRON);
+        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
+            status = "Iron ingots ready. Obtain " + sticksNeeded + " sticks for the missing iron tools.";
+            return;
+        }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
             status = requiredIngots + " iron ingots ready. Open a crafting table to make the missing iron equipment.";
             return;
@@ -478,12 +484,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private void runDiamondCrafting(net.minecraft.world.entity.player.Player player) {
-        if (player.getInventory().countItem(Items.IRON_PICKAXE) == 0) {
-            status = "Diamond gathered. Complete Iron tier first to obtain an iron pickaxe.";
-            return;
-        }
-        if (player.getInventory().countItem(Items.STICK) < 8) {
-            status = "Diamond gathered. Obtain at least 8 sticks before crafting the full tool set.";
+        int sticksNeeded = requiredToolSticks(player, Tier.DIAMOND);
+        if (player.getInventory().countItem(Items.STICK) < sticksNeeded) {
+            status = "Diamond gathered. Obtain " + sticksNeeded + " sticks for the missing diamond tools.";
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
@@ -709,6 +712,26 @@ final class SurvivalProgression implements AbstractGameEventListener {
      * Items in the inventory or currently worn do not add to the gathering
      * requirement a second time.
      */
+    /**
+     * Each missing tool recipe consumes two sticks. Armour recipes consume none,
+     * so tiers resumed with only armour missing must not demand a full set of sticks.
+     */
+    private int requiredToolSticks(net.minecraft.world.entity.player.Player player, Tier equipmentTier) {
+        Item[] tools = switch (equipmentTier) {
+            case STONE -> new Item[]{Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL, Items.STONE_SWORD};
+            case IRON -> new Item[]{Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.IRON_SWORD};
+            case DIAMOND -> new Item[]{Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_SWORD};
+            case WOOD -> new Item[]{Items.WOODEN_PICKAXE, Items.WOODEN_AXE, Items.WOODEN_SHOVEL, Items.WOODEN_SWORD};
+        };
+        int missing = 0;
+        for (Item tool : tools) {
+            if (player.getInventory().countItem(tool) == 0) {
+                missing++;
+            }
+        }
+        return missing * 2;
+    }
+
     private int requiredEquipmentMaterials(net.minecraft.world.entity.player.Player player, Tier equipmentTier) {
         Item[] outputs = switch (equipmentTier) {
             case STONE -> new Item[]{Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL, Items.STONE_SWORD};
