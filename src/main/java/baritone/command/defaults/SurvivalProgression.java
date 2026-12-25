@@ -19,6 +19,7 @@ package baritone.command.defaults;
 
 import baritone.api.IBaritone;
 import baritone.api.event.events.TickEvent;
+import baritone.api.event.events.WorldEvent;
 import baritone.api.event.listener.AbstractGameEventListener;
 import baritone.api.event.events.type.EventState;
 import net.minecraft.world.item.Item;
@@ -154,6 +155,28 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return status;
         }
         return tier.name() + " resource gathering: " + status + " | server-unlocked recipes: " + recipeBook.unlockedCount();
+    }
+
+    @Override
+    public void onWorldEvent(WorldEvent event) {
+        if (tier == null || completed) {
+            return;
+        }
+        // A disconnect or dimension/server transition invalidates open menu
+        // ids and any in-flight container transfer. Pause rather than trying
+        // to continue a stale furnace/crafting interaction in the new world.
+        if (mining) {
+            baritone.getMineProcess().cancel();
+            mining = false;
+        }
+        crafting.reset();
+        smelting.reset();
+        pendingWorkstationPos = null;
+        pendingWorkstationBlock = null;
+        pendingWorkstationTicks = 0;
+        woodTablePlacementRequested = false;
+        ironFurnacePlacementRequested = false;
+        pauseForSafety("Paused: world changed; verify your inventory, then use #survival resume");
     }
 
     @Override
