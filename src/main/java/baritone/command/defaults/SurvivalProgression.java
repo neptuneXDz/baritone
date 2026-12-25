@@ -161,7 +161,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         Item requiredPickaxe = requiredPickaxe();
-        if (requiredPickaxe != null && player.getInventory().countItem(requiredPickaxe) == 0) {
+        // Do not block a tier that already has all of its required outputs.
+        // The prerequisite pickaxe is needed only while this tier still has
+        // materials to gather; otherwise an already-complete tier can finish.
+        if (requiredPickaxe != null && targetCount(player) > 0
+                && player.getInventory().countItem(requiredPickaxe) == 0) {
             pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
             return;
         }
