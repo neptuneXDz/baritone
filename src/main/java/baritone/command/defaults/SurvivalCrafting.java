@@ -24,6 +24,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
 
 /**
  * Uses only recipes confirmed by the connected server's recipe-book packets.
@@ -78,7 +79,7 @@ final class SurvivalCrafting {
                     clearPending();
                     return Result.NOT_READY;
                 }
-                baritone.getPlayerContext().minecraft().gameMode.handleContainerInput(
+                baritone.getPlayerContext().playerController().windowClick(
                         menu.containerId, slotIndex, 0, ContainerInput.QUICK_MOVE, player);
                 clearPending();
                 return Result.CRAFTED;
@@ -93,12 +94,15 @@ final class SurvivalCrafting {
             return Result.NOT_READY;
         }
 
+        var connection = baritone.getPlayerContext().minecraft().getConnection();
+        if (connection == null) {
+            return Result.NOT_READY;
+        }
         pendingOutput = output;
         pendingRecipe = recipe.get();
         pendingContainerId = menu.containerId;
         waitTicks = 2;
-        baritone.getPlayerContext().minecraft().gameMode.handlePlaceRecipe(
-                menu.containerId, pendingRecipe, true);
+        connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, true));
         return Result.REQUESTED;
     }
 
