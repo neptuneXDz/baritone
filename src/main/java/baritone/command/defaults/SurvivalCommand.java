@@ -106,9 +106,11 @@ public final class SurvivalCommand extends Command {
                 "> survival status",
                 "> survival stop",
                 "",
-                "Wood progression also crafts matching planks, a crafting table, and sticks when",
-                "the connected server has unlocked those recipes. Stone, iron, and diamond crafting",
-                "and equipment progression are still under development."
+                "Wood progression crafts matching planks, a crafting table, sticks, and wooden tools",
+                "using recipes confirmed by the connected server. Stone progression crafts the four",
+                "stone tools after you open a crafting table. Iron progression crafts a furnace, then",
+                "smelts raw iron while its furnace screen is open, and crafts full iron tools and armour.",
+                "Table and furnace placement/opening are player-assisted. Diamond equipment is in progress."
         );
     }
 }
