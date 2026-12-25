@@ -180,7 +180,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     @Override
     public void onWorldEvent(WorldEvent event) {
-        if (tier == null || completed) {
+        // WorldEvent also fires when the replacement world is loaded. Only
+        // handle the unload notification; otherwise the same transition can
+        // reset session state twice and overwrite a pause/resume after joining.
+        if (event.getWorld() != null || tier == null || completed) {
             return;
         }
         // A disconnect or dimension/server transition invalidates open menu
