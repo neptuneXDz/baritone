@@ -109,6 +109,10 @@ final class SurvivalSmelting {
         return Result.WAITING;
     }
 
+    void reset() {
+        clearPending();
+    }
+
     private void beginClick(Item item, Player player, boolean collect) {
         pendingItem = item;
         pendingInventoryCount = player.getInventory().countItem(item);
