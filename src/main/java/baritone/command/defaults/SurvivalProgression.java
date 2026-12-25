@@ -124,16 +124,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        // Furnace interaction is isolated to the Iron tier. Other containers
-        // pause the controller so it cannot operate unrelated inventory slots.
-        if (tier == Tier.IRON && player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu) {
-            runIronSmelting(player);
-            return;
-        }
-        if (!(player.containerMenu instanceof net.minecraft.world.inventory.AbstractCraftingMenu)) {
-            pauseForSafety("Paused: close the current container");
-            return;
-        }
         boolean nearbyHostile = baritone.getPlayerContext().entitiesStream()
                 .filter(entity -> entity instanceof net.minecraft.world.entity.monster.Monster)
                 .anyMatch(entity -> entity.isAlive() && entity.distanceToSqr(player) < 64.0D);
@@ -145,6 +135,17 @@ final class SurvivalProgression implements AbstractGameEventListener {
         Item requiredPickaxe = requiredPickaxe();
         if (requiredPickaxe != null && player.getInventory().countItem(requiredPickaxe) == 0) {
             pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
+            return;
+        }
+
+        // Furnace interaction is isolated to the Iron tier and happens only
+        // after the common survival and nearby-hostile safety checks above.
+        if (tier == Tier.IRON && player.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu) {
+            runIronSmelting(player);
+            return;
+        }
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.AbstractCraftingMenu)) {
+            pauseForSafety("Paused: close the current container");
             return;
         }
 
