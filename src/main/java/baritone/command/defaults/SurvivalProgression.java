@@ -370,6 +370,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         baritone.getMineProcess().mineByName(blocks);
+        if (!baritone.getMineProcess().isActive()) {
+            // MineProcess can reject a request immediately when block breaking
+            // is disabled or every requested target is filtered out. Do not
+            // pretend automation started; expose the reason in #survival status.
+            pauseForSafety("Paused: Baritone rejected the mining request. Check allowBreak and the target block settings.");
+            return;
+        }
         mining = true;
         retryDelay = 100;
         failedAttempts++;
