@@ -541,7 +541,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
-        if (player.getInventory().countItem(output) > 0) {
+        // Armor equipped in the four armor slots is already owned even though
+        // it is not counted by Inventory.countItem(). Avoid crafting a spare
+        // piece simply because the required one is currently being worn.
+        if (player.getInventory().countItem(output) > 0 || isWearing(player, output)) {
             return true;
         }
         if (!recipeBook.isUnlocked(output, player.level())) {
@@ -551,6 +554,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
         SurvivalCrafting.Result result = crafting.craftMax(output, recipeBook);
         status = craftingStatus("Crafting " + output.getDescription().getString(), result);
         return result == SurvivalCrafting.Result.CRAFTED;
+    }
+
+    private boolean isWearing(net.minecraft.world.entity.player.Player player, Item item) {
+        for (net.minecraft.world.item.ItemStack stack : player.getArmorSlots()) {
+            if (stack.is(item)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String craftingStatus(String action, SurvivalCrafting.Result result) {
