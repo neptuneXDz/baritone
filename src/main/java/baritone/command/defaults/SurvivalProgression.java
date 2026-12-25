@@ -126,8 +126,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        int count = countTargetItems(player.getInventory());
-        int target = targetCount();
+        boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < 5;
+        int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
+        int target = gatheringCoal ? 5 : targetCount();
         if (count != previousItemCount) {
             previousItemCount = count;
             failedAttempts = 0;
@@ -155,7 +156,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
-        String[] blocks = targetBlocks();
+        String[] blocks = targetBlocks(gatheringCoal);
         if (blocks.length == 0) {
             pauseForSafety("No safe gathering targets configured");
             return;
@@ -215,7 +216,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
         return total;
     }
 
-    private String[] targetBlocks() {
+    private String[] targetBlocks(boolean gatheringCoal) {
+        if (gatheringCoal) {
+            return new String[]{"coal_ore", "deepslate_coal_ore"};
+        }
         return switch (tier) {
             case WOOD -> new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log",
                     "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log",
