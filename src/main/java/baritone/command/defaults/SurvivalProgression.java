@@ -293,25 +293,36 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!woodPlanksDone) {
             Item planks = woodPlankOutput(player.getInventory());
             if (planks == null) {
-                status = "Wood gathered, but no supported log type is available for recipe-book crafting";
+                status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
                 return;
             }
-            if (!recipeBook.isUnlocked(planks, player.level())) {
-                status = "Waiting for the server to unlock the matching planks recipe";
-                return;
-            }
-            SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
-            if (result == SurvivalCrafting.Result.CRAFTED) {
+            // The complete base set needs 17 planks: four for the table,
+            // four for eight sticks, and nine for the four wooden tools.
+            if (player.getInventory().countItem(planks) >= 17) {
                 woodPlanksDone = true;
-                status = "Planks crafted";
+            } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
+                if (!recipeBook.isUnlocked(planks, player.level())) {
+                    status = "Waiting for the server to unlock the matching planks recipe";
+                    return;
+                }
+                SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+                if (result == SurvivalCrafting.Result.CRAFTED) {
+                    woodPlanksDone = true;
+                    status = "Planks crafted";
+                } else {
+                    status = craftingStatus("Crafting planks", result);
+                }
+                return;
             } else {
-                status = craftingStatus("Crafting planks", result);
+                status = "Not enough matching planks. Gather more logs of the same wood type.";
+                return;
             }
-            return;
         }
 
         if (!woodTableDone) {
-            if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
+            if (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0) {
+                woodTableDone = true;
+            } else if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
                 status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
                 return;
             }
@@ -588,6 +599,19 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private Item woodPlankOutput(net.minecraft.world.entity.player.Inventory inventory) {
+        // Prefer planks already in the inventory so progression can resume
+        // from partially gathered materials without requiring another log.
+        if (inventory.countItem(Items.OAK_PLANKS) > 0) return Items.OAK_PLANKS;
+        if (inventory.countItem(Items.SPRUCE_PLANKS) > 0) return Items.SPRUCE_PLANKS;
+        if (inventory.countItem(Items.BIRCH_PLANKS) > 0) return Items.BIRCH_PLANKS;
+        if (inventory.countItem(Items.JUNGLE_PLANKS) > 0) return Items.JUNGLE_PLANKS;
+        if (inventory.countItem(Items.ACACIA_PLANKS) > 0) return Items.ACACIA_PLANKS;
+        if (inventory.countItem(Items.DARK_OAK_PLANKS) > 0) return Items.DARK_OAK_PLANKS;
+        if (inventory.countItem(Items.MANGROVE_PLANKS) > 0) return Items.MANGROVE_PLANKS;
+        if (inventory.countItem(Items.CHERRY_PLANKS) > 0) return Items.CHERRY_PLANKS;
+        if (inventory.countItem(Items.PALE_OAK_PLANKS) > 0) return Items.PALE_OAK_PLANKS;
+        if (inventory.countItem(Items.CRIMSON_PLANKS) > 0) return Items.CRIMSON_PLANKS;
+        if (inventory.countItem(Items.WARPED_PLANKS) > 0) return Items.WARPED_PLANKS;
         if (inventory.countItem(Items.OAK_LOG) > 0) return Items.OAK_PLANKS;
         if (inventory.countItem(Items.SPRUCE_LOG) > 0) return Items.SPRUCE_PLANKS;
         if (inventory.countItem(Items.BIRCH_LOG) > 0) return Items.BIRCH_PLANKS;
@@ -599,6 +623,21 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (inventory.countItem(Items.PALE_OAK_LOG) > 0) return Items.PALE_OAK_PLANKS;
         if (inventory.countItem(Items.CRIMSON_STEM) > 0) return Items.CRIMSON_PLANKS;
         if (inventory.countItem(Items.WARPED_STEM) > 0) return Items.WARPED_PLANKS;
+        return null;
+    }
+
+    private Item logForPlanks(Item planks) {
+        if (planks == Items.OAK_PLANKS) return Items.OAK_LOG;
+        if (planks == Items.SPRUCE_PLANKS) return Items.SPRUCE_LOG;
+        if (planks == Items.BIRCH_PLANKS) return Items.BIRCH_LOG;
+        if (planks == Items.JUNGLE_PLANKS) return Items.JUNGLE_LOG;
+        if (planks == Items.ACACIA_PLANKS) return Items.ACACIA_LOG;
+        if (planks == Items.DARK_OAK_PLANKS) return Items.DARK_OAK_LOG;
+        if (planks == Items.MANGROVE_PLANKS) return Items.MANGROVE_LOG;
+        if (planks == Items.CHERRY_PLANKS) return Items.CHERRY_LOG;
+        if (planks == Items.PALE_OAK_PLANKS) return Items.PALE_OAK_LOG;
+        if (planks == Items.CRIMSON_PLANKS) return Items.CRIMSON_STEM;
+        if (planks == Items.WARPED_PLANKS) return Items.WARPED_STEM;
         return null;
     }
 
