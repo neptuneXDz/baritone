@@ -54,6 +54,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private Tier tier;
     private boolean mining;
     private boolean userPaused;
+    private boolean completed;
     private String status = "Idle";
     private int retryDelay;
     private int failedAttempts;
@@ -81,6 +82,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     void start(Tier nextTier) {
         stopInternal();
         tier = nextTier;
+        completed = false;
         mining = false;
         status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
         retryDelay = 0;
@@ -113,11 +115,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
         mining = false;
         tier = null;
         userPaused = false;
+        completed = false;
         status = "Stopped";
     }
 
     boolean pause() {
-        if (tier == null || userPaused) {
+        if (tier == null || userPaused || completed) {
             return false;
         }
         if (mining) {
@@ -135,7 +138,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // Explicit pauses and recoverable safety pauses can both be resumed.
         // A safety condition that is still present will pause the controller
         // again on its next tick.
-        if (tier == null || (!userPaused && !status.startsWith("Paused:"))) {
+        if (tier == null || completed || (!userPaused && !status.startsWith("Paused:"))) {
             return false;
         }
         userPaused = false;
@@ -155,7 +158,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     @Override
     public void onTick(TickEvent event) {
-        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused || status.startsWith("Paused:")) {
+        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused || completed || status.startsWith("Paused:")) {
             return;
         }
         var player = baritone.getPlayerContext().player();
@@ -315,6 +318,16 @@ final class SurvivalProgression implements AbstractGameEventListener {
         return false;
     }
 
+    private void complete(String message) {
+        if (mining) {
+            baritone.getMineProcess().cancel();
+            mining = false;
+        }
+        completed = true;
+        userPaused = false;
+        status = "Completed: " + message;
+    }
+
     private void pauseForSafety(String reason) {
         if (mining) {
             baritone.getMineProcess().cancel();
@@ -420,7 +433,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.WOODEN_SHOVEL)) return;
         if (!craftToolIfMissing(player, Items.WOODEN_SWORD)) return;
 
-        status = "Wood tier complete: planks, crafting table, sticks, and all four wooden tools.";
+        complete("Wood tier complete: planks, crafting table, sticks, and all four wooden tools.");
     }
 
     private void runStoneCrafting(net.minecraft.world.entity.player.Player player) {
@@ -438,7 +451,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.STONE_SHOVEL)) return;
         if (!craftToolIfMissing(player, Items.STONE_SWORD)) return;
 
-        status = "Stone tier complete: cobblestone gathered and all four stone tools crafted.";
+        complete("Stone tier complete: cobblestone gathered and all four stone tools crafted.");
     }
 
     private void runIronCrafting(net.minecraft.world.entity.player.Player player) {
@@ -512,7 +525,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.IRON_LEGGINGS)) return;
         if (!craftToolIfMissing(player, Items.IRON_BOOTS)) return;
 
-        status = "Iron tier complete: full iron tools and armour crafted.";
+        complete("Iron tier complete: full iron tools and armour crafted.");
     }
 
     private void runDiamondCrafting(net.minecraft.world.entity.player.Player player) {
@@ -534,7 +547,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (!craftToolIfMissing(player, Items.DIAMOND_LEGGINGS)) return;
         if (!craftToolIfMissing(player, Items.DIAMOND_BOOTS)) return;
 
-        status = "Diamond tier complete: full diamond tools and armour crafted.";
+        complete("Diamond tier complete: full diamond tools and armour crafted.");
     }
 
     private void runIronSmelting(net.minecraft.world.entity.player.Player player) {
