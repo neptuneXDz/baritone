@@ -52,4 +52,4 @@ jobs:
           name: Baritone-26.3-mappings
           path: mapping/
           if-no-files-found: warn
-          # Trigger CI
+          # CI trigger verification commit
