@@ -85,7 +85,7 @@ public final class SurvivalCommand extends Command {
     }
 
     @Override
-    public Stream<String> tabComplete(String label, IArgConsumer args) {
+    public Stream<String> tabComplete(String label, IArgConsumer args) throws CommandException {
         if (!args.hasAny()) {
             return Stream.of("progression", "pause", "resume", "status", "stop");
         }
