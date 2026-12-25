@@ -717,7 +717,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
         Item planks = woodPlankOutput(inventory);
         if (planks == null) return 0;
         Item log = logForPlanks(planks);
-        return inventory.countItem(planks) + (log == null ? 0 : inventory.countItem(log) * 4);
+        int planksPerBlock = planks == Items.BAMBOO_PLANKS ? 2 : 4;
+        return inventory.countItem(planks)
+                + (log == null ? 0 : inventory.countItem(log) * planksPerBlock);
     }
 
     private int requiredWoodToolPlanks(net.minecraft.world.entity.player.Player player) {
@@ -888,7 +890,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 yield logName == null
                         ? new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log",
                                 "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log",
-                                "pale_oak_log", "crimson_stem", "warped_stem"}
+                                "pale_oak_log", "crimson_stem", "warped_stem", "bamboo_block"}
                         : new String[]{logName};
             }
             case STONE -> new String[]{"stone", "cobblestone"};
