@@ -297,7 +297,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // to mine. If the inventory already meets the material target, allow
         // crafting to proceed without requiring an unused pickaxe.
         if (count < target && requiredPickaxe != null && !hasUsableTool(player, requiredPickaxe)) {
-            pauseForSafety("Paused: obtain or repair " + requiredPickaxe.getDescription().getString()
+            pauseForSafety("Paused: obtain or repair " + new net.minecraft.world.item.ItemStack(requiredPickaxe).getHoverName().getString()
                     + " before mining this tier");
             return;
         }
@@ -332,7 +332,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 };
         if (expectedDrop == null || !hasInventorySpaceFor(player, expectedDrop)) {
             pauseForSafety("Paused: inventory has no room for " +
-                    (expectedDrop == null ? "gathered resources" : expectedDrop.getDescription().getString()));
+                    (expectedDrop == null ? "gathered resources" : new net.minecraft.world.item.ItemStack(expectedDrop).getHoverName().getString()));
             return;
         }
 
@@ -717,19 +717,23 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return true;
         }
         if (!recipeBook.isUnlocked(output, player.level())) {
-            status = "Waiting for the server to unlock " + output.getDescription().getString() + " recipe";
+            status = "Waiting for the server to unlock " + new net.minecraft.world.item.ItemStack(output).getHoverName().getString() + " recipe";
             return false;
         }
         // Each equipment recipe should be crafted exactly once. Craft-all here
         // could spend the remaining ingots/diamonds on duplicate tools before
         // the controller reaches the other missing equipment pieces.
         SurvivalCrafting.Result result = crafting.craftOnce(output, recipeBook);
-        status = craftingStatus("Crafting " + output.getDescription().getString(), result);
+        status = craftingStatus("Crafting " + new net.minecraft.world.item.ItemStack(output).getHoverName().getString(), result);
         return result == SurvivalCrafting.Result.CRAFTED;
     }
 
     private boolean isWearing(net.minecraft.world.entity.player.Player player, Item item) {
-        for (net.minecraft.world.item.ItemStack stack : player.getArmorSlots()) {
+        for (net.minecraft.world.item.ItemStack stack : java.util.List.of(
+                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),
+                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),
+                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),
+                player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET))) {
             if (stack.is(item)) {
                 return true;
             }
