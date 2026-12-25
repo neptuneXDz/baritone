@@ -612,9 +612,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
             status = "Open a furnace only after crafting one in the Iron tier.";
             return;
         }
+        int remainingIron = requiredEquipmentMaterials(player, Tier.IRON);
+        int carriedIngots = player.getInventory().countItem(Items.IRON_INGOT);
+        if (carriedIngots < remainingIron && !hasInventorySpaceFor(player, Items.IRON_INGOT)) {
+            pauseForSafety("Paused: make room in your inventory for smelted iron ingots");
+            return;
+        }
         SurvivalSmelting.Result result = smelting.tick(
                 Items.RAW_IRON, new Item[]{Items.COAL, Items.CHARCOAL},
-                Items.IRON_INGOT, requiredEquipmentMaterials(player, Tier.IRON));
+                Items.IRON_INGOT, remainingIron);
         status = switch (result) {
             case NOT_READY -> "Furnace interaction paused: ensure the cursor is empty.";
             case INSERTED -> "Raw iron or coal moved into the furnace; waiting for server updates.";
@@ -625,6 +631,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 yield "Iron smelting complete. Close the furnace and open a crafting table for equipment.";
             }
         };
+    }
+
+    private boolean hasInventorySpaceFor(net.minecraft.world.entity.player.Player player, Item item) {
+        return player.getInventory().getNonEquipmentItems().stream().anyMatch(stack ->
+                stack.isEmpty() || (stack.is(item) && stack.getCount() < stack.getMaxStackSize()));
     }
 
     /**
