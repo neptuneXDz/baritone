@@ -26,6 +26,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import java.util.Locale;
 
@@ -310,7 +315,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            status = "Wood materials ready. Place the crafting table, then open it to craft wooden tools.";
+            if (tryPlaceHeldBlock(Items.CRAFTING_TABLE)) {
+                status = "Placed crafting table. Open it to continue crafting wooden tools.";
+            } else {
+                status = "Wood materials ready. Hold the crafting table and look at a suitable block to place it, then open it.";
+            }
             return;
         }
 
@@ -358,7 +367,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 SurvivalCrafting.Result result = crafting.craftMax(Items.FURNACE, recipeBook);
                 if (result == SurvivalCrafting.Result.CRAFTED) {
                     ironFurnaceCrafted = true;
-                    status = "Furnace crafted. Place it and open it to smelt the raw iron.";
+                    status = tryPlaceHeldBlock(Items.FURNACE)
+                        ? "Placed furnace. Open it to smelt the raw iron."
+                        : "Furnace crafted. Hold it and look at a suitable block to place it, then open it.";
                 } else {
                     status = craftingStatus("Crafting furnace", result);
                 }
@@ -439,6 +450,29 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 yield "Iron smelting complete. Close the furnace and open a crafting table for equipment.";
             }
         };
+    }
+
+    /**
+     * Places a progression workstation only when the player deliberately aims
+     * at a block while holding that exact workstation. The player retains
+     * control of placement location; no arbitrary block is selected or placed.
+     */
+    private boolean tryPlaceHeldBlock(Item expectedItem) {
+        var ctx = baritone.getPlayerContext();
+        var player = ctx.player();
+        var hit = ctx.objectMouseOver();
+        if (player == null || player.isHandsBusy() || hit == null
+                || hit.getType() != HitResult.Type.BLOCK
+                || !player.getMainHandItem().is(expectedItem)) {
+            return false;
+        }
+        InteractionResult result = ctx.playerController().processRightClickBlock(
+                player, ctx.world(), InteractionHand.MAIN_HAND, (BlockHitResult) hit);
+        if (result == InteractionResult.SUCCESS) {
+            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            return true;
+        }
+        return false;
     }
 
     private boolean craftToolIfMissing(net.minecraft.world.entity.player.Player player, Item output) {
