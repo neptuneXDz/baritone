@@ -106,8 +106,9 @@ public final class SurvivalCommand extends Command {
                 "> survival status",
                 "> survival stop",
                 "",
-                "This initial implementation gathers target resources only. Crafting, smelting, equipment",
-                "and recipe-book placement are not yet automated."
+                "Wood progression also crafts matching planks, a crafting table, and sticks when",
+                "the connected server has unlocked those recipes. Stone, iron, and diamond crafting",
+                "and equipment progression are still under development."
         );
     }
 }
