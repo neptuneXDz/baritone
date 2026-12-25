@@ -39,6 +39,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private final IBaritone baritone;
+    private final SurvivalRecipeBook recipeBook;
     private Tier tier;
     private boolean mining;
     private String status = "Idle";
@@ -46,6 +47,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
+        this.recipeBook = new SurvivalRecipeBook(baritone);
         baritone.getGameEventHandler().registerEventListener(this);
     }
 
@@ -79,7 +81,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (tier == null) {
             return status;
         }
-        return tier.name() + " resource gathering: " + status;
+        return tier.name() + " resource gathering: " + status + " | server-unlocked recipes: " + recipeBook.unlockedCount();
     }
 
     @Override
