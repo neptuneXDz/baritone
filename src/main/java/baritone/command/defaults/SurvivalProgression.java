@@ -609,8 +609,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private int targetCount(net.minecraft.world.entity.player.Player player) {
         return switch (tier) {
-            case WOOD -> 8;
-            case STONE -> requiredEquipmentMaterials(player, Tier.STONE);
+            case WOOD -> 5;
+            // Reserve eight cobblestone for the Iron-tier furnace after
+            // the missing stone tools have been crafted.
+            case STONE -> requiredEquipmentMaterials(player, Tier.STONE) + 8;
             case IRON -> requiredEquipmentMaterials(player, Tier.IRON);
             case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
         };
