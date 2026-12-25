@@ -247,10 +247,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             pauseForSafety("Paused: health or hunger is too low");
             return;
         }
-        if (!player.onGround() && player.getDeltaMovement().y < -0.35D) {
-            pauseForSafety("Paused: player is falling");
-            return;
-        }
+        // Ordinary falls are part of navigation (steps, ledges, caves).
+        // Do not pause progression merely because the player is briefly airborne.
 
         if (nearbyHazard(player, world)) {
             pauseForSafety("Paused: lava or fire detected nearby");
