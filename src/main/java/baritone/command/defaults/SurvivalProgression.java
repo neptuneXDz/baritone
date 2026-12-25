@@ -269,7 +269,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         int rawIronToSmelt = Math.max(rawIronStillRequired,
                 player.getInventory().countItem(Items.RAW_IRON));
         int coalTarget = tier == Tier.IRON ? (rawIronToSmelt + 7) / 8 : 0;
-        boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
+        // Coal and charcoal both smelt eight items per fuel item. Count either
+        // as usable furnace fuel so existing charcoal does not trigger needless
+        // coal mining or leave the furnace waiting despite available fuel.
+        int availableFuel = count(player.getInventory(), Items.COAL, Items.CHARCOAL);
+        boolean gatheringCoal = tier == Tier.IRON && availableFuel < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
             if (mining) {
                 baritone.getMineProcess().cancel();
@@ -280,7 +284,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             failedAttempts = 0;
             previousItemCount = -1;
         }
-        int count = gatheringCoal ? player.getInventory().countItem(Items.COAL) : countTargetItems(player.getInventory());
+        int count = gatheringCoal ? availableFuel : countTargetItems(player.getInventory());
         int target = gatheringCoal ? coalTarget : targetCount(player);
         Item requiredPickaxe = requiredPickaxe();
         // A prerequisite tool is needed only if this tier still has resources
@@ -606,7 +610,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         SurvivalSmelting.Result result = smelting.tick(
-                Items.RAW_IRON, Items.COAL, Items.IRON_INGOT, requiredEquipmentMaterials(player, Tier.IRON));
+                Items.RAW_IRON, new Item[]{Items.COAL, Items.CHARCOAL},
+                Items.IRON_INGOT, requiredEquipmentMaterials(player, Tier.IRON));
         status = switch (result) {
             case NOT_READY -> "Furnace interaction paused: ensure the cursor is empty.";
             case INSERTED -> "Raw iron or coal moved into the furnace; waiting for server updates.";
