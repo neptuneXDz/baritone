@@ -110,7 +110,8 @@ public final class SurvivalCommand extends Command {
                 "using recipes confirmed by the connected server. Stone progression crafts the four",
                 "stone tools after you open a crafting table. Iron progression crafts a furnace, then",
                 "smelts raw iron while its furnace screen is open, and crafts full iron tools and armour.",
-                "Table and furnace placement/opening are player-assisted. Diamond equipment is in progress."
+                "Diamond progression gathers diamonds and crafts all four diamond tools and armour pieces.",
+                "Hold a crafting table or furnace and aim at a block to place it; open the workstation manually."
         );
     }
 }
