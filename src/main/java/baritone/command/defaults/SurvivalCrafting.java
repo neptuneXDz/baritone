@@ -140,7 +140,10 @@ final class SurvivalCrafting {
     }
 
     private boolean isEquipped(Player player, Item output) {
-        return player.getArmorSlots().stream().anyMatch(stack -> stack.is(output));
+        return player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(output)
+                || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(output)
+                || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).is(output)
+                || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).is(output);
     }
 
     void reset() {
