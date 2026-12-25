@@ -57,6 +57,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private boolean userPaused;
     private boolean completed;
     private String status = "Idle";
+    private int tickEventsReceived;
+    private String lastTickEvent = "No tick events received";
     private int retryDelay;
     private int failedAttempts;
     private int previousItemCount = -1;
@@ -86,6 +88,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
         completed = false;
         mining = false;
         status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
+        tickEventsReceived = 0;
+        lastTickEvent = "Waiting for first IN/POST tick";
         retryDelay = 0;
         failedAttempts = 0;
         previousItemCount = -1;
@@ -157,7 +161,19 @@ final class SurvivalProgression implements AbstractGameEventListener {
         if (tier == null) {
             return status;
         }
-        return tier.name() + " resource gathering: " + status + " | server-unlocked recipes: " + recipeBook.unlockedCount();
+        var player = baritone.getPlayerContext().player();
+        String playerState = player == null ? "player=missing"
+                : "gameMode=" + baritone.getPlayerContext().playerController().getGameType()
+                + ", health=" + player.getHealth()
+                + ", food=" + player.getFoodData().getFoodLevel()
+                + ", menu=" + player.containerMenu.getClass().getSimpleName();
+        return tier.name() + " | stage=" + status
+                + " | ticksReceived=" + tickEventsReceived
+                + " | lastTick=" + lastTickEvent
+                + " | miningFlag=" + mining
+                + " | mineProcessActive=" + baritone.getMineProcess().isActive()
+                + " | " + playerState
+                + " | serverUnlockedRecipes=" + recipeBook.unlockedCount();
     }
 
     @Override
@@ -208,6 +224,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     @Override
     public void onTick(TickEvent event) {
+        if (tier != null) {
+            tickEventsReceived++;
+            lastTickEvent = event.getType() + "/" + event.getState() + "#" + event.getCount();
+        }
         if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null || userPaused || completed || status.startsWith("Paused:")) {
             return;
         }
