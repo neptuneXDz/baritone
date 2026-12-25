@@ -1,0 +1,115 @@
+/*
+ * This file is part of Baritone.
+ *
+ * Baritone is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Baritone is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Baritone.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package baritone.command.defaults;
+
+import baritone.api.IBaritone;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+
+/**
+ * Uses only recipes confirmed by the connected server's recipe-book packets.
+ * All crafting clicks go through the normal client game-mode/container protocol.
+ */
+final class SurvivalCrafting {
+
+    enum Result {
+        NOT_READY,
+        REQUESTED,
+        WAITING_FOR_RESULT,
+        CRAFTED
+    }
+
+    private final IBaritone baritone;
+    private Item pendingOutput;
+    private RecipeDisplayId pendingRecipe;
+    private int pendingContainerId = -1;
+    private int waitTicks;
+
+    SurvivalCrafting(IBaritone baritone) {
+        this.baritone = baritone;
+    }
+
+    Result craftMax(Item output, SurvivalRecipeBook recipeBook) {
+        Player player = baritone.getPlayerContext().player();
+        if (player == null || output == null) {
+            return Result.NOT_READY;
+        }
+
+        AbstractContainerMenu menu = player.containerMenu;
+        if (!(menu instanceof AbstractCraftingMenu craftingMenu)) {
+            return Result.NOT_READY;
+        }
+        if (!menu.getCarried().isEmpty()) {
+            return Result.NOT_READY;
+        }
+
+        if (pendingOutput != null) {
+            if (pendingOutput != output || pendingContainerId != menu.containerId) {
+                clearPending();
+                return Result.NOT_READY;
+            }
+            if (waitTicks-- > 0) {
+                return Result.WAITING_FOR_RESULT;
+            }
+
+            var resultSlot = craftingMenu.getResultSlot();
+            if (resultSlot.hasItem() && resultSlot.getItem().is(output)) {
+                int slotIndex = menu.slots.indexOf(resultSlot);
+                if (slotIndex < 0) {
+                    clearPending();
+                    return Result.NOT_READY;
+                }
+                baritone.getPlayerContext().minecraft().gameMode.handleContainerInput(
+                        menu.containerId, slotIndex, 0, ContainerInput.QUICK_MOVE, player);
+                clearPending();
+                return Result.CRAFTED;
+            }
+
+            clearPending();
+            return Result.NOT_READY;
+        }
+
+        var recipe = recipeBook.findUnlocked(output, player.level());
+        if (recipe.isEmpty()) {
+            return Result.NOT_READY;
+        }
+
+        pendingOutput = output;
+        pendingRecipe = recipe.get();
+        pendingContainerId = menu.containerId;
+        waitTicks = 2;
+        baritone.getPlayerContext().minecraft().gameMode.handlePlaceRecipe(
+                menu.containerId, pendingRecipe, true);
+        return Result.REQUESTED;
+    }
+
+    void reset() {
+        clearPending();
+    }
+
+    private void clearPending() {
+        pendingOutput = null;
+        pendingRecipe = null;
+        pendingContainerId = -1;
+        waitTicks = 0;
+    }
+}
