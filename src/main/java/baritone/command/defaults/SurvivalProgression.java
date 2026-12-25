@@ -110,10 +110,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
             pauseForSafety("Paused: close the current container or crafting screen");
             return;
         }
-        if (player.getInventory().getNonEquipmentItems().stream().noneMatch(stack -> stack.isEmpty())) {
-            pauseForSafety("Paused: inventory is full");
-            return;
-        }
         boolean nearbyHostile = baritone.getPlayerContext().entitiesStream()
                 .filter(entity -> entity instanceof net.minecraft.world.entity.monster.Monster)
                 .anyMatch(entity -> entity.isAlive() && entity.distanceToSqr(player) < 64.0D);
@@ -154,9 +150,14 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
+        if (player.getInventory().getNonEquipmentItems().stream().noneMatch(stack -> stack.isEmpty())) {
+            pauseForSafety("Paused: inventory is full");
+            return;
+        }
+
         mining = baritone.getMineProcess().isActive();
         if (mining) {
-            status = "Gathering " + count + "/" + target;
+            status = (gatheringCoal ? "Gathering coal " : "Gathering resources ") + count + "/" + target;
             return;
         }
         if (retryDelay > 0) {
@@ -177,13 +178,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
         mining = true;
         retryDelay = 100;
         failedAttempts++;
-        status = "Gathering " + count + "/" + target;
+        status = (gatheringCoal ? "Gathering coal " : "Gathering resources ") + count + "/" + target;
     }
 
     private void pauseForSafety(String reason) {
         if (mining) {
             baritone.getMineProcess().cancel();
-            baritone.getPathingBehavior().cancelEverything();
             mining = false;
         }
         retryDelay = 0;
