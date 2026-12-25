@@ -158,6 +158,27 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     @Override
+    public void onPlayerDeath() {
+        if (tier == null || completed) {
+            return;
+        }
+        // Death can invalidate the current path and any open container.
+        // Stop only the mining task owned by this progression session.
+        if (mining) {
+            baritone.getMineProcess().cancel();
+            mining = false;
+        }
+        crafting.reset();
+        smelting.reset();
+        pendingWorkstationPos = null;
+        pendingWorkstationBlock = null;
+        pendingWorkstationTicks = 0;
+        woodTablePlacementRequested = false;
+        ironFurnacePlacementRequested = false;
+        pauseForSafety("Paused: player died; respawn and use #survival resume");
+    }
+
+    @Override
     public void onWorldEvent(WorldEvent event) {
         if (tier == null || completed) {
             return;
