@@ -44,6 +44,10 @@ final class SurvivalRecipeBook implements AbstractGameEventListener {
 
     private final Map<Integer, RecipeDisplayEntry> unlocked = new LinkedHashMap<>();
 
+    SurvivalRecipeBook(baritone.api.IBaritone baritone) {
+        baritone.getGameEventHandler().registerEventListener(this);
+    }
+
     @Override
     public void onReceivePacket(PacketEvent event) {
         if (event.getPacket() instanceof ClientboundRecipeBookAddPacket add) {
