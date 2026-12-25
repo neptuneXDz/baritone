@@ -542,7 +542,22 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            status = "Stone materials ready. Place a crafting table and open it to craft stone tools.";
+            // Stone progression may be started independently of Wood, or the
+            // crafting table may have been consumed/moved since the previous
+            // tier. Reuse the same deliberate, player-aimed placement flow as
+            // Wood instead of stopping at a message that never attempts it.
+            if (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0) {
+                if (woodTablePlacementRequested) {
+                    status = "Crafting table placed. Open it to craft the stone tools.";
+                } else if (tryPlaceHeldBlock(Items.CRAFTING_TABLE)) {
+                    woodTablePlacementRequested = true;
+                    status = "Placed crafting table. Open it to craft the stone tools.";
+                } else {
+                    status = "Stone materials and sticks ready. Hold the crafting table and aim at a suitable block to place it, then open it.";
+                }
+            } else {
+                status = "Stone materials and sticks ready, but no crafting table is available. Run Wood progression first or bring a crafting table, then place and open it.";
+            }
             return;
         }
 
