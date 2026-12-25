@@ -647,9 +647,15 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private int requiredWoodPlanks(net.minecraft.world.entity.player.Player player) {
+        // Keep twelve planks in reserve for the three later tool tiers.
+        // Stone, Iron, and Diamond each consume up to eight sticks (four
+        // planks) for their four missing tools; without this reserve, Wood
+        // could finish with too few planks for later tiers to replenish sticks.
+        int futureTierStickReserve = 12;
         return (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0 ? 0 : 4)
                 + Math.max(0, (8 - player.getInventory().countItem(Items.STICK) + 3) / 4) * 2
-                + requiredWoodToolPlanks(player);
+                + requiredWoodToolPlanks(player)
+                + futureTierStickReserve;
     }
 
     private int woodPlankEquivalent(net.minecraft.world.entity.player.Inventory inventory) {
