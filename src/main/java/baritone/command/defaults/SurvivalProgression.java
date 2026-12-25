@@ -40,6 +40,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private final IBaritone baritone;
     private final SurvivalRecipeBook recipeBook;
+    private final SurvivalCrafting crafting;
     private Tier tier;
     private boolean mining;
     private String status = "Idle";
@@ -51,6 +52,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
         this.recipeBook = new SurvivalRecipeBook(baritone);
+        this.crafting = new SurvivalCrafting(baritone);
         baritone.getGameEventHandler().registerEventListener(this);
     }
 
@@ -63,6 +65,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
         failedAttempts = 0;
         previousItemCount = -1;
         previousGatheringCoal = false;
+        crafting.reset();
     }
 
     void stop() {
@@ -146,7 +149,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 baritone.getMineProcess().cancel();
                 mining = false;
             }
-            status = "Gathered " + count + "/" + target + " target items. Crafting/equipment stage is not yet enabled.";
+            if (tier == Tier.WOOD) {
+                runWoodCrafting(player);
+            } else {
+                status = "Gathered " + count + "/" + target + " target items. Crafting/equipment stage is not yet enabled.";
+            }
             return;
         }
 
@@ -190,6 +197,70 @@ final class SurvivalProgression implements AbstractGameEventListener {
         status = reason;
     }
 
+
+
+    private void runWoodCrafting(net.minecraft.world.entity.player.Player player) {
+        Item planks = woodPlankOutput(player.getInventory());
+        if (planks == null) {
+            status = "Wood gathered, but no supported log type is available for recipe-book crafting";
+            return;
+        }
+
+        if (!recipeBook.isUnlocked(planks, player.level())) {
+            status = "Waiting for the server to unlock the matching planks recipe";
+            return;
+        }
+        SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+        if (result != SurvivalCrafting.Result.CRAFTED) {
+            status = craftingStatus("Crafting planks", result);
+            return;
+        }
+
+        if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
+            status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
+            return;
+        }
+        result = crafting.craftMax(Items.CRAFTING_TABLE, recipeBook);
+        if (result != SurvivalCrafting.Result.CRAFTED) {
+            status = craftingStatus("Crafting a crafting table", result);
+            return;
+        }
+
+        if (!recipeBook.isUnlocked(Items.STICK, player.level())) {
+            status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
+            return;
+        }
+        result = crafting.craftMax(Items.STICK, recipeBook);
+        if (result != SurvivalCrafting.Result.CRAFTED) {
+            status = craftingStatus("Crafting sticks", result);
+            return;
+        }
+        status = "Wood starter materials crafted: planks, crafting table, and sticks. Place the table to continue with 3x3 tools.";
+    }
+
+    private String craftingStatus(String action, SurvivalCrafting.Result result) {
+        return switch (result) {
+            case NOT_READY -> action + " paused: open/close inventory as needed and ensure the cursor is empty";
+            case REQUESTED -> action + " recipe requested from the server";
+            case WAITING_FOR_RESULT -> action + " waiting for server container update";
+            case CRAFTED -> action + " complete";
+        };
+    }
+
+    private Item woodPlankOutput(net.minecraft.world.entity.player.Inventory inventory) {
+        if (inventory.countItem(Items.OAK_LOG) > 0) return Items.OAK_PLANKS;
+        if (inventory.countItem(Items.SPRUCE_LOG) > 0) return Items.SPRUCE_PLANKS;
+        if (inventory.countItem(Items.BIRCH_LOG) > 0) return Items.BIRCH_PLANKS;
+        if (inventory.countItem(Items.JUNGLE_LOG) > 0) return Items.JUNGLE_PLANKS;
+        if (inventory.countItem(Items.ACACIA_LOG) > 0) return Items.ACACIA_PLANKS;
+        if (inventory.countItem(Items.DARK_OAK_LOG) > 0) return Items.DARK_OAK_PLANKS;
+        if (inventory.countItem(Items.MANGROVE_LOG) > 0) return Items.MANGROVE_PLANKS;
+        if (inventory.countItem(Items.CHERRY_LOG) > 0) return Items.CHERRY_PLANKS;
+        if (inventory.countItem(Items.PALE_OAK_LOG) > 0) return Items.PALE_OAK_PLANKS;
+        if (inventory.countItem(Items.CRIMSON_STEM) > 0) return Items.CRIMSON_PLANKS;
+        if (inventory.countItem(Items.WARPED_STEM) > 0) return Items.WARPED_PLANKS;
+        return null;
+    }
 
     private Item requiredPickaxe() {
         return switch (tier) {
