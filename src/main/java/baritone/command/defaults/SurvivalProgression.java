@@ -797,12 +797,31 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     private boolean hasUsableTool(net.minecraft.world.entity.player.Player player, Item item) {
-        // Avoid starting a long mining task with a nearly broken prerequisite
-        // pickaxe. Baritone can select any usable copy in the inventory.
+        // Accept an equal-or-better pickaxe: a player starting Stone with a
+        // stone pickaxe (or Iron with a diamond pickaxe) already meets the
+        // harvesting requirement and should not be forced to obtain a weaker one.
+        Item[] suitablePickaxes = switch (item) {
+            case Items.WOODEN_PICKAXE -> new Item[]{Items.WOODEN_PICKAXE, Items.STONE_PICKAXE,
+                    Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
+            case Items.STONE_PICKAXE -> new Item[]{Items.STONE_PICKAXE, Items.IRON_PICKAXE,
+                    Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
+            case Items.IRON_PICKAXE -> new Item[]{Items.IRON_PICKAXE,
+                    Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
+            case Items.DIAMOND_PICKAXE -> new Item[]{Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE};
+            default -> new Item[]{item};
+        };
         return player.getInventory().getNonEquipmentItems().stream()
-                .anyMatch(stack -> stack.is(item)
-                        && (!stack.isDamageableItem()
-                        || stack.getMaxDamage() - stack.getDamageValue() > 1));
+                .anyMatch(stack -> {
+                    boolean suitable = false;
+                    for (Item pickaxe : suitablePickaxes) {
+                        if (stack.is(pickaxe)) {
+                            suitable = true;
+                            break;
+                        }
+                    }
+                    return suitable && (!stack.isDamageableItem()
+                            || stack.getMaxDamage() - stack.getDamageValue() > 1);
+                });
     }
 
     private Item requiredPickaxe() {
