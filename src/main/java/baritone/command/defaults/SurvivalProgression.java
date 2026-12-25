@@ -181,8 +181,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
         }
 
         int requiredIron = tier == Tier.IRON ? requiredEquipmentMaterials(player, Tier.IRON) : 0;
+        // Raw iron already in the inventory will also need fuel. Count it
+        // alongside ingots so we do not mine unnecessary coal.
+        int ironAlreadyAvailable = player.getInventory().countItem(Items.IRON_INGOT)
+                + player.getInventory().countItem(Items.RAW_IRON);
         int coalTarget = tier == Tier.IRON
-                ? Math.max(0, (Math.max(0, requiredIron - player.getInventory().countItem(Items.IRON_INGOT)) + 7) / 8)
+                ? Math.max(0, (Math.max(0, requiredIron - ironAlreadyAvailable) + 7) / 8)
                 : 0;
         boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
