@@ -43,7 +43,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
     private Tier tier;
     private boolean mining;
     private String status = "Idle";
-    private int lastReportedCount = -1;
 
     SurvivalProgression(IBaritone baritone) {
         this.baritone = baritone;
@@ -56,7 +55,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
         tier = nextTier;
         mining = false;
         status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
-        lastReportedCount = -1;
     }
 
     void stop() {
@@ -101,6 +99,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
+        Item requiredPickaxe = requiredPickaxe();
+        if (requiredPickaxe != null && player.getInventory().countItem(requiredPickaxe) == 0) {
+            pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
+            return;
+        }
+
         int count = countTargetItems(player.getInventory());
         int target = targetCount();
         if (count >= target) {
@@ -135,6 +139,16 @@ final class SurvivalProgression implements AbstractGameEventListener {
             mining = false;
         }
         status = reason;
+    }
+
+
+    private Item requiredPickaxe() {
+        return switch (tier) {
+            case WOOD -> null;
+            case STONE -> Items.WOODEN_PICKAXE;
+            case IRON -> Items.STONE_PICKAXE;
+            case DIAMOND -> Items.IRON_PICKAXE;
+        };
     }
 
     private int targetCount() {
