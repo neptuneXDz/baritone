@@ -19,8 +19,9 @@ package baritone.command.defaults;
 
 import baritone.api.IBaritone;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
@@ -58,7 +59,9 @@ final class SurvivalCrafting {
         }
 
         AbstractContainerMenu menu = player.containerMenu;
-        if (!(menu instanceof AbstractCraftingMenu craftingMenu)) {
+        // The player inventory's 2x2 grid is sufficient for planks, sticks,
+        // and a crafting table. Larger recipes require a placed crafting table.
+        if (!(menu instanceof InventoryMenu) && !(menu instanceof CraftingMenu)) {
             return Result.NOT_READY;
         }
         if (!menu.getCarried().isEmpty()) {
@@ -86,7 +89,7 @@ final class SurvivalCrafting {
                 return Result.WAITING_FOR_RESULT;
             }
 
-            var resultSlot = craftingMenu.getResultSlot();
+            var resultSlot = menu.slots.get(0);
             if (resultSlot.hasItem() && resultSlot.getItem().is(output)) {
                 int slotIndex = menu.slots.indexOf(resultSlot);
                 if (slotIndex < 0) {
