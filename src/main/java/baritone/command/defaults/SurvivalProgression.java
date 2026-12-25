@@ -98,6 +98,22 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
+        if (player.containerMenu != player.inventoryMenu) {
+            pauseForSafety("Paused: close the current container or crafting screen");
+            return;
+        }
+        if (player.getInventory().getNonEquipmentItems().stream().noneMatch(stack -> stack.isEmpty())) {
+            pauseForSafety("Paused: inventory is full");
+            return;
+        }
+        boolean nearbyHostile = baritone.getPlayerContext().entitiesStream()
+                .filter(entity -> entity instanceof net.minecraft.world.entity.monster.Monster)
+                .anyMatch(entity -> entity.isAlive() && entity.distanceToSqr(player) < 64.0D);
+        if (nearbyHostile) {
+            pauseForSafety("Paused: hostile mob nearby");
+            return;
+        }
+
         Item requiredPickaxe = requiredPickaxe();
         if (requiredPickaxe != null && player.getInventory().countItem(requiredPickaxe) == 0) {
             pauseForSafety("Paused: obtain " + requiredPickaxe.getDescription().getString() + " before mining this tier");
