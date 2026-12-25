@@ -1,0 +1,180 @@
+/*
+ * This file is part of Baritone.
+ *
+ * Baritone is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Baritone is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Baritone.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package baritone.command.defaults;
+
+import baritone.api.IBaritone;
+import baritone.api.event.events.TickEvent;
+import baritone.api.event.listener.AbstractGameEventListener;
+import baritone.api.event.events.type.EventState;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+
+import java.util.Locale;
+
+/**
+ * Conservative first-stage resource gathering controller for survival progression.
+ * It never crafts, places, smelts, or changes inventory slots; those actions are
+ * intentionally left to the next progression layer.
+ */
+final class SurvivalProgression implements AbstractGameEventListener {
+
+    enum Tier {
+        WOOD, STONE, IRON, DIAMOND
+    }
+
+    private final IBaritone baritone;
+    private Tier tier;
+    private boolean mining;
+    private String status = "Idle";
+    private int lastReportedCount = -1;
+
+    SurvivalProgression(IBaritone baritone) {
+        this.baritone = baritone;
+        baritone.getGameEventHandler().registerEventListener(this);
+    }
+
+    void start(Tier nextTier) {
+        stop(false);
+        tier = nextTier;
+        mining = false;
+        status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
+        lastReportedCount = -1;
+    }
+
+    void stop() {
+        stop(true);
+    }
+
+    private void stop(boolean announce) {
+        if (mining) {
+            baritone.getMineProcess().cancel();
+        }
+        baritone.getPathingBehavior().cancelEverything();
+        mining = false;
+        tier = null;
+        status = "Stopped";
+        if (announce) {
+            baritone.getPlayerContext().minecraft().execute(() -> baritone.getPlayerContext().player().displayClientMessage(
+                    net.minecraft.network.chat.Component.literal("[Baritone] Survival progression stopped."), false));
+        }
+    }
+
+    String status() {
+        if (tier == null) {
+            return status;
+        }
+        return tier.name() + " resource gathering: " + status;
+    }
+
+    @Override
+    public void onTick(TickEvent event) {
+        if (event.getType() != TickEvent.Type.IN || event.getState() != EventState.POST || tier == null) {
+            return;
+        }
+        var player = baritone.getPlayerContext().player();
+        var world = baritone.getPlayerContext().world();
+        if (player == null || world == null) {
+            pauseForSafety("Waiting for a loaded world");
+            return;
+        }
+        GameType gameType = baritone.getPlayerContext().playerController().getGameType();
+        if (gameType != GameType.SURVIVAL) {
+            pauseForSafety("Only runs in Survival mode");
+            return;
+        }
+        if (!player.isAlive() || player.getHealth() < 8.0F || player.getFoodData().getFoodLevel() < 8) {
+            pauseForSafety("Paused: health or hunger is too low");
+            return;
+        }
+
+        int count = countTargetItems(player.getInventory());
+        int target = targetCount();
+        if (count >= target) {
+            if (mining) {
+                baritone.getMineProcess().cancel();
+                baritone.getPathingBehavior().cancelEverything();
+                mining = false;
+            }
+            status = "Gathered " + count + "/" + target + " target items. Crafting/equipment stage is not yet enabled.";
+            return;
+        }
+
+        if (mining) {
+            status = "Gathering " + count + "/" + target;
+            return;
+        }
+
+        String[] blocks = targetBlocks();
+        if (blocks.length == 0) {
+            pauseForSafety("No safe gathering targets configured");
+            return;
+        }
+        baritone.getMineProcess().mineByName(target - count, blocks);
+        mining = true;
+        status = "Gathering " + count + "/" + target;
+    }
+
+    private void pauseForSafety(String reason) {
+        if (mining) {
+            baritone.getMineProcess().cancel();
+            baritone.getPathingBehavior().cancelEverything();
+            mining = false;
+        }
+        status = reason;
+    }
+
+    private int targetCount() {
+        return switch (tier) {
+            case WOOD -> 8;
+            case STONE -> 32;
+            case IRON -> 33;
+            case DIAMOND -> 33;
+        };
+    }
+
+    private int countTargetItems(net.minecraft.world.entity.player.Inventory inventory) {
+        return switch (tier) {
+            case WOOD -> count(inventory, Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG,
+                    Items.JUNGLE_LOG, Items.ACACIA_LOG, Items.DARK_OAK_LOG, Items.MANGROVE_LOG,
+                    Items.CHERRY_LOG, Items.PALE_OAK_LOG, Items.CRIMSON_STEM, Items.WARPED_STEM);
+            case STONE -> inventory.countItem(Items.COBBLESTONE);
+            case IRON -> count(inventory, Items.RAW_IRON, Items.IRON_INGOT);
+            case DIAMOND -> inventory.countItem(Items.DIAMOND);
+        };
+    }
+
+    private int count(net.minecraft.world.entity.player.Inventory inventory, Item... items) {
+        int total = 0;
+        for (Item item : items) {
+            total += inventory.countItem(item);
+        }
+        return total;
+    }
+
+    private String[] targetBlocks() {
+        return switch (tier) {
+            case WOOD -> new String[]{"oak_log", "spruce_log", "birch_log", "jungle_log",
+                    "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log",
+                    "crimson_stem", "warped_stem"};
+            case STONE -> new String[]{"stone", "cobblestone"};
+            case IRON -> new String[]{"iron_ore", "deepslate_iron_ore"};
+            case DIAMOND -> new String[]{"diamond_ore", "deepslate_diamond_ore"};
+        };
+    }
+}
