@@ -325,7 +325,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
         Item expectedDrop = gatheringCoal
                 ? Items.COAL
                 : switch (tier) {
-                    case WOOD -> logForPlanks(woodPlankOutput(player.getInventory()));
+                    case WOOD -> {
+                        Item planks = woodPlankOutput(player.getInventory());
+                        // With an empty inventory, no wood type has been selected yet.
+                        // Use oak only as the inventory-space probe; targetBlocks()
+                        // still searches all supported log types until the first is found.
+                        yield planks == null ? Items.OAK_LOG : logForPlanks(planks);
+                    }
                     case STONE -> Items.COBBLESTONE;
                     case IRON -> Items.RAW_IRON;
                     case DIAMOND -> Items.DIAMOND;
