@@ -183,11 +183,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         int requiredIron = tier == Tier.IRON ? requiredEquipmentMaterials(player, Tier.IRON) : 0;
         // Raw iron already in the inventory will also need fuel. Count it
         // alongside ingots so we do not mine unnecessary coal.
-        int ironAlreadyAvailable = player.getInventory().countItem(Items.IRON_INGOT)
-                + player.getInventory().countItem(Items.RAW_IRON);
-        int coalTarget = tier == Tier.IRON
-                ? Math.max(0, (Math.max(0, requiredIron - ironAlreadyAvailable) + 7) / 8)
-                : 0;
+        // Only raw iron needs fuel. Existing ingots need none; carried raw
+        // iron still needs smelting, up to the remaining equipment requirement.
+        int rawIronToSmelt = Math.min(player.getInventory().countItem(Items.RAW_IRON),
+                Math.max(0, requiredIron - player.getInventory().countItem(Items.IRON_INGOT)));
+        int coalTarget = tier == Tier.IRON ? (rawIronToSmelt + 7) / 8 : 0;
         boolean gatheringCoal = tier == Tier.IRON && player.getInventory().countItem(Items.COAL) < coalTarget;
         if (gatheringCoal != previousGatheringCoal) {
             if (mining) {
@@ -294,9 +294,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             // Only gather/craft the planks still needed. Existing tables,
             // sticks, and wooden tools count toward the tier instead of
             // forcing the player to craft a duplicate starter set.
-            int neededPlanks = (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0 ? 0 : 4)
-                    + Math.max(0, (8 - player.getInventory().countItem(Items.STICK) + 3) / 4) * 2
-                    + requiredWoodToolPlanks(player);
+            int neededPlanks = requiredWoodPlanks(player);
             if (neededPlanks == 0) {
                 woodPlanksDone = true;
             } else {
@@ -636,6 +634,19 @@ final class SurvivalProgression implements AbstractGameEventListener {
         return null;
     }
 
+    private int requiredWoodPlanks(net.minecraft.world.entity.player.Player player) {
+        return (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0 ? 0 : 4)
+                + Math.max(0, (8 - player.getInventory().countItem(Items.STICK) + 3) / 4) * 2
+                + requiredWoodToolPlanks(player);
+    }
+
+    private int woodPlankEquivalent(net.minecraft.world.entity.player.Inventory inventory) {
+        Item planks = woodPlankOutput(inventory);
+        if (planks == null) return 0;
+        Item log = logForPlanks(planks);
+        return inventory.countItem(planks) + (log == null ? 0 : inventory.countItem(log) * 4);
+    }
+
     private int requiredWoodToolPlanks(net.minecraft.world.entity.player.Player player) {
         int required = 0;
         if (player.getInventory().countItem(Items.WOODEN_PICKAXE) == 0) required += 3;
@@ -671,7 +682,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private int targetCount(net.minecraft.world.entity.player.Player player) {
         return switch (tier) {
-            case WOOD -> 5;
+            case WOOD -> requiredWoodPlanks(player);
             // Reserve eight cobblestone for the Iron-tier furnace after
             // the missing stone tools have been crafted.
             case STONE -> requiredEquipmentMaterials(player, Tier.STONE) + 8;
@@ -718,9 +729,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
     private int countTargetItems(net.minecraft.world.entity.player.Inventory inventory) {
         return switch (tier) {
-            case WOOD -> count(inventory, Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG,
-                    Items.JUNGLE_LOG, Items.ACACIA_LOG, Items.DARK_OAK_LOG, Items.MANGROVE_LOG,
-                    Items.CHERRY_LOG, Items.PALE_OAK_LOG, Items.CRIMSON_STEM, Items.WARPED_STEM);
+            case WOOD -> woodPlankEquivalent(inventory);
             case STONE -> inventory.countItem(Items.COBBLESTONE);
             case IRON -> count(inventory, Items.RAW_IRON, Items.IRON_INGOT);
             case DIAMOND -> inventory.countItem(Items.DIAMOND);
