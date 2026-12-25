@@ -52,7 +52,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     void start(Tier nextTier) {
-        stop(false);
+        stopInternal();
         tier = nextTier;
         mining = false;
         status = "Preparing " + nextTier.name().toLowerCase(Locale.ROOT) + " resources";
@@ -60,21 +60,17 @@ final class SurvivalProgression implements AbstractGameEventListener {
     }
 
     void stop() {
-        stop(true);
+        stopInternal();
     }
 
-    private void stop(boolean announce) {
+    private void stopInternal() {
         if (mining) {
             baritone.getMineProcess().cancel();
+            baritone.getPathingBehavior().cancelEverything();
         }
-        baritone.getPathingBehavior().cancelEverything();
         mining = false;
         tier = null;
         status = "Stopped";
-        if (announce) {
-            baritone.getPlayerContext().minecraft().execute(() -> baritone.getPlayerContext().player().displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("[Baritone] Survival progression stopped."), false));
-        }
     }
 
     String status() {
