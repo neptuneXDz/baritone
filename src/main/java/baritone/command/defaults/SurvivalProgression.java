@@ -327,6 +327,11 @@ final class SurvivalProgression implements AbstractGameEventListener {
         // A prerequisite tool is needed only if this tier still has resources
         // to mine. If the inventory already meets the material target, allow
         // crafting to proceed without requiring an unused pickaxe.
+        if (tier == Tier.ANCIENT_DEBRIS
+                && player.level().dimension() != net.minecraft.world.level.Level.NETHER) {
+            status = "Enter the Nether to gather ancient debris. A usable diamond pickaxe is required.";
+            return;
+        }
         if (count < target && requiredPickaxe != null && !hasUsableTool(player, requiredPickaxe)) {
             pauseForSafety("Paused: obtain or repair " + new net.minecraft.world.item.ItemStack(requiredPickaxe).getHoverName().getString()
                     + " before mining this tier");
@@ -1045,6 +1050,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case IRON -> new Item[]{Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.IRON_SWORD};
             case DIAMOND -> new Item[]{Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_SWORD};
             case WOOD -> new Item[]{Items.WOODEN_PICKAXE, Items.WOODEN_AXE, Items.WOODEN_SHOVEL, Items.WOODEN_SWORD};
+            case GOLD, ANCIENT_DEBRIS -> new Item[0];
         };
         int missing = 0;
         for (Item tool : tools) {
@@ -1063,7 +1069,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case DIAMOND -> new Item[]{Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL,
                     Items.DIAMOND_SWORD, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE,
                     Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
-            case WOOD -> new Item[0];
+            case WOOD, GOLD, ANCIENT_DEBRIS -> new Item[0];
         };
         int required = 0;
         for (Item output : outputs) {
