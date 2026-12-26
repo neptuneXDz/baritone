@@ -496,10 +496,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     }
                     return;
                 }
-                if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
-                    status = "Planks ready; waiting for the server to unlock the crafting-table recipe";
-                    return;
-                }
+                // The crafting-table recipe may not be present in the server's
+                // recipe-book packet yet. SurvivalCrafting falls back to placing
+                // four planks in the inventory 2x2 grid using normal clicks.
                 SurvivalCrafting.Result result = crafting.craftOnce(Items.CRAFTING_TABLE, recipeBook);
                 if (result == SurvivalCrafting.Result.CRAFTED) {
                     woodTableDone = true;
