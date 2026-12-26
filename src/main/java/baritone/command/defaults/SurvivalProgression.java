@@ -45,7 +45,7 @@ import java.util.Locale;
 final class SurvivalProgression implements AbstractGameEventListener {
 
     enum Tier {
-        WOOD, STONE, IRON, DIAMOND
+        WOOD, STONE, IRON, DIAMOND, GOLD, ANCIENT_DEBRIS
     }
 
     private final IBaritone baritone;
@@ -361,8 +361,12 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 runStoneCrafting(player);
             } else if (tier == Tier.IRON) {
                 runIronCrafting(player);
-            } else {
+            } else if (tier == Tier.DIAMOND) {
                 runDiamondCrafting(player);
+            } else {
+                complete(tier == Tier.GOLD
+                        ? "Gold tier complete: gold resources gathered."
+                        : "Ancient Debris tier complete: four ancient debris gathered.");
             }
             return;
         }
@@ -380,6 +384,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     case STONE -> Items.COBBLESTONE;
                     case IRON -> Items.RAW_IRON;
                     case DIAMOND -> Items.DIAMOND;
+                    case GOLD -> Items.RAW_GOLD;
+                    case ANCIENT_DEBRIS -> Items.ANCIENT_DEBRIS;
                 };
         if (expectedDrop == null || !hasInventorySpaceFor(player, expectedDrop)) {
             pauseForSafety("Paused: inventory has no room for " +
@@ -966,6 +972,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case STONE -> Items.WOODEN_PICKAXE;
             case IRON -> Items.STONE_PICKAXE;
             case DIAMOND -> Items.IRON_PICKAXE;
+            case GOLD -> Items.IRON_PICKAXE;
+            case ANCIENT_DEBRIS -> Items.DIAMOND_PICKAXE;
         };
     }
 
@@ -978,6 +986,9 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     + (player.getInventory().countItem(Items.FURNACE) > 0 ? 0 : 8);
             case IRON -> requiredEquipmentMaterials(player, Tier.IRON);
             case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
+            // 33 gold ingots cover a complete gold tool and armour set.
+            case GOLD -> 33;
+            case ANCIENT_DEBRIS -> 4;
         };
     }
 
@@ -1081,6 +1092,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case STONE -> inventory.countItem(Items.COBBLESTONE);
             case IRON -> count(inventory, Items.RAW_IRON, Items.IRON_INGOT);
             case DIAMOND -> inventory.countItem(Items.DIAMOND);
+            case GOLD -> count(inventory, Items.RAW_GOLD, Items.GOLD_INGOT);
+            case ANCIENT_DEBRIS -> inventory.countItem(Items.ANCIENT_DEBRIS);
         };
     }
 
@@ -1109,6 +1122,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case STONE -> new String[]{"stone", "cobblestone"};
             case IRON -> new String[]{"iron_ore", "deepslate_iron_ore"};
             case DIAMOND -> new String[]{"diamond_ore", "deepslate_diamond_ore"};
+            case GOLD -> new String[]{"gold_ore", "deepslate_gold_ore"};
+            case ANCIENT_DEBRIS -> new String[]{"ancient_debris"};
         };
     }
 
