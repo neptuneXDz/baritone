@@ -146,6 +146,33 @@ final class SurvivalCrafting {
                 || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).is(output);
     }
 
+    String debugState(Player player) {
+        if (player == null) {
+            return "craftingPlayer=missing";
+        }
+        AbstractContainerMenu menu = player.containerMenu;
+        StringBuilder state = new StringBuilder()
+                .append("craftMenu=").append(menu.getClass().getSimpleName())
+                .append("#").append(menu.containerId)
+                .append(", cursor=").append(menu.getCarried().isEmpty() ? "empty" : menu.getCarried())
+                .append(", pending=").append(pendingOutput == null ? "none" : pendingOutput)
+                .append(", pendingMenu=").append(pendingContainerId)
+                .append(", wait=").append(waitTicks)
+                .append(", clickSent=").append(resultClickSent);
+        if (!menu.slots.isEmpty()) {
+            var result = menu.slots.get(0).getItem();
+            state.append(", result=").append(result.isEmpty() ? "empty" : result);
+        }
+        state.append(", grid=[");
+        int gridEnd = Math.min(menu.slots.size(), 5);
+        for (int i = 1; i < gridEnd; i++) {
+            if (i > 1) state.append("; ");
+            var stack = menu.slots.get(i).getItem();
+            state.append(i).append(":").append(stack.isEmpty() ? "empty" : stack);
+        }
+        return state.append("]").toString();
+    }
+
     void reset() {
         clearPending();
     }
