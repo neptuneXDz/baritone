@@ -49,7 +49,7 @@ public final class SurvivalCommand extends Command {
                 try {
                     tier = SurvivalProgression.Tier.valueOf(tierName);
                 } catch (IllegalArgumentException exception) {
-                    logDirect("Unknown tier. Use Wood, Stone, Iron, or Diamond.");
+                    logDirect("Unknown tier. Use Wood, Stone, Iron, Diamond, Gold, or Ancient_Debris.");
                     return;
                 }
                 if (ctx.player() == null || ctx.world() == null) {
