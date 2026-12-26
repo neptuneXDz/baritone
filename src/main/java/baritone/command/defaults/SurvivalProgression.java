@@ -343,8 +343,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 && player.getInventory().countItem(selectedWoodLog) > 0
                 && recipeBook.isUnlocked(selectedWoodPlanks, player.level());
         boolean canCraftStarterTable = selectedWoodPlanks != null
-                && player.getInventory().countItem(selectedWoodPlanks) >= 4
-                && recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level());
+                && player.getInventory().countItem(selectedWoodPlanks) >= 4;
         // Do not stop mining merely because the first log entered inventory.
         // Only hand control to crafting when the server has actually unlocked
         // the recipe needed for the next step; otherwise keep gathering.
