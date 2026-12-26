@@ -667,7 +667,22 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
         if (!(player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)) {
-            status = requiredIngots + " iron ingots ready. Open a crafting table to make the missing iron equipment.";
+            // Match Stone-tier workstation handling: when the player has a
+            // crafting table, attempt placement only while deliberately
+            // holding it and aiming at a suitable block. The player still
+            // chooses the placement location and opens the table.
+            if (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0) {
+                if (woodTablePlacementRequested) {
+                    status = requiredIngots + " iron ingots ready. Open the placed crafting table to make the missing iron equipment.";
+                } else if (tryPlaceHeldBlock(Items.CRAFTING_TABLE)) {
+                    woodTablePlacementRequested = true;
+                    status = "Placed crafting table. Open it to craft the missing iron tools and armour.";
+                } else {
+                    status = requiredIngots + " iron ingots ready. Hold the crafting table and aim at a suitable block to place it, then open it to craft the missing iron tools and armour.";
+                }
+            } else {
+                status = requiredIngots + " iron ingots ready, but no crafting table is available. Bring one, place it, and open it to craft the missing iron tools and armour.";
+            }
             return;
         }
 
