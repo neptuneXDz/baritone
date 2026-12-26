@@ -371,7 +371,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             } else {
                 complete(tier == Tier.GOLD
                         ? "Gold tier complete: gold resources gathered."
-                        : "Ancient Debris tier complete: four ancient debris gathered.");
+                        : "Ancient Debris tier complete: 20 ancient debris gathered.");
             }
             return;
         }
@@ -993,7 +993,7 @@ final class SurvivalProgression implements AbstractGameEventListener {
             case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
             // Gold is a resource-only target; gather exactly 32 raw gold or ingots.
             case GOLD -> 32;
-            case ANCIENT_DEBRIS -> 4;
+            case ANCIENT_DEBRIS -> 20;
         };
     }
 
