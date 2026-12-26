@@ -173,7 +173,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
                 + " | miningFlag=" + mining
                 + " | mineProcessActive=" + baritone.getMineProcess().isActive()
                 + " | " + playerState
-                + " | serverUnlockedRecipes=" + recipeBook.unlockedCount();
+                + " | serverUnlockedRecipes=" + recipeBook.unlockedCount()
+                + " | " + crafting.debugState(player);
     }
 
     @Override
