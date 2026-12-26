@@ -504,10 +504,10 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
         if (!woodPlanksDone) {
             int neededPlanks = requiredWoodPlanks(player);
-            if (neededPlanks == 0 || player.getInventory().countItem(woodPlankOutput(player.getInventory())) >= neededPlanks) {
+            Item planks = woodPlankOutput(player.getInventory());
+            if (neededPlanks == 0 || (planks != null && player.getInventory().countItem(planks) >= neededPlanks)) {
                 woodPlanksDone = true;
             } else {
-                Item planks = woodPlankOutput(player.getInventory());
                 if (planks == null) {
                     status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
                     return;
