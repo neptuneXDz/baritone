@@ -281,6 +281,18 @@ final class SurvivalProgression implements AbstractGameEventListener {
             return;
         }
 
+        // Recipe placement moves ingredients out of the main inventory and into
+        // the crafting grid. Finish that in-flight transaction before counting
+        // gathered resources, or the controller may mistake the grid ingredients
+        // for missing resources and resume mining while the output is waiting.
+        if (crafting.hasPending()) {
+            SurvivalCrafting.Result craftResult = crafting.advancePending(recipeBook);
+            if (craftResult != SurvivalCrafting.Result.NOT_READY) {
+                status = craftingStatus("Finishing pending craft", craftResult);
+                return;
+            }
+        }
+
         int requiredIron = tier == Tier.IRON ? requiredEquipmentMaterials(player, Tier.IRON) : 0;
         // Every missing iron ingot must be smelted from raw iron, whether
         // that raw iron is already carried or still needs to be mined.
