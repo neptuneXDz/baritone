@@ -60,6 +60,17 @@ final class SurvivalCrafting {
         return craft(output, recipeBook, false);
     }
 
+    boolean hasPending() {
+        return pendingOutput != null;
+    }
+
+    Result advancePending(SurvivalRecipeBook recipeBook) {
+        if (pendingOutput == null) {
+            return Result.NOT_READY;
+        }
+        return craft(pendingOutput, recipeBook, false);
+    }
+
     private Result craft(Item output, SurvivalRecipeBook recipeBook, boolean craftAll) {
         Player player = baritone.getPlayerContext().player();
         if (player == null || output == null) {
