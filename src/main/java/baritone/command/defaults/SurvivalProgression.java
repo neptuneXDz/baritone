@@ -336,7 +336,13 @@ final class SurvivalProgression implements AbstractGameEventListener {
             previousItemCount = count;
             failedAttempts = 0;
         }
-        if (count >= target) {
+        Item selectedWoodPlanks = tier == Tier.WOOD ? woodPlankOutput(player.getInventory()) : null;
+        boolean readyToCraftWoodTable = tier == Tier.WOOD
+                && player.getInventory().countItem(Items.CRAFTING_TABLE) == 0
+                && selectedWoodPlanks != null
+                && (player.getInventory().countItem(selectedWoodPlanks) >= 4
+                    || player.getInventory().countItem(logForPlanks(selectedWoodPlanks)) > 0);
+        if (count >= target || readyToCraftWoodTable) {
             if (mining) {
                 baritone.getMineProcess().cancel();
                 mining = false;
@@ -455,47 +461,34 @@ final class SurvivalProgression implements AbstractGameEventListener {
 
 
     private void runWoodCrafting(net.minecraft.world.entity.player.Player player) {
-        if (!woodPlanksDone) {
-            // Only gather/craft the planks still needed. Existing tables,
-            // sticks, and wooden tools count toward the tier instead of
-            // forcing the player to craft a duplicate starter set.
-            int neededPlanks = requiredWoodPlanks(player);
-            if (neededPlanks == 0) {
-                woodPlanksDone = true;
-            } else {
-                Item planks = woodPlankOutput(player.getInventory());
-                if (planks == null) {
-                    status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
-                    return;
-                }
-                if (player.getInventory().countItem(planks) >= neededPlanks) {
-                    woodPlanksDone = true;
-                } else if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
-                    if (!recipeBook.isUnlocked(planks, player.level())) {
-                        status = "Waiting for the server to unlock the matching planks recipe";
-                        return;
-                    }
-                    SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
-                    if (result == SurvivalCrafting.Result.CRAFTED) {
-                        woodPlanksDone = true;
-                        status = "Planks crafted";
-                    } else {
-                        status = craftingStatus("Crafting planks", result);
-                    }
-                    return;
-                } else {
-                    status = "Not enough matching planks. Gather more logs of the same wood type.";
-                    return;
-                }
-            }
-        }
-
+        // Craft the starter workstation as soon as four matching planks are
+        // available. Do not make table creation wait for the later tool and
+        // reserve materials: that unnecessarily delays the first crafting
+        // table and can leave the progression parked at (for example) 19/20.
         if (!woodTableDone) {
             if (player.getInventory().countItem(Items.CRAFTING_TABLE) > 0) {
                 woodTableDone = true;
             } else {
+                Item planks = woodPlankOutput(player.getInventory());
+                if (planks == null) {
+                    status = "Gathering wood for the crafting table";
+                    return;
+                }
+                if (player.getInventory().countItem(planks) < 4) {
+                    Item log = logForPlanks(planks);
+                    if (log != null && player.getInventory().countItem(log) > 0
+                            && recipeBook.isUnlocked(planks, player.level())) {
+                        SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+                        status = craftingStatus("Crafting planks for the crafting table", result);
+                    } else if (!recipeBook.isUnlocked(planks, player.level())) {
+                        status = "Waiting for the server to unlock the matching planks recipe";
+                    } else {
+                        status = "Gather at least four matching planks to craft a crafting table";
+                    }
+                    return;
+                }
                 if (!recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level())) {
-                    status = "Planks crafted; waiting for the server to unlock the crafting-table recipe";
+                    status = "Planks ready; waiting for the server to unlock the crafting-table recipe";
                     return;
                 }
                 SurvivalCrafting.Result result = crafting.craftOnce(Items.CRAFTING_TABLE, recipeBook);
@@ -509,6 +502,35 @@ final class SurvivalProgression implements AbstractGameEventListener {
             }
         }
 
+        if (!woodPlanksDone) {
+            int neededPlanks = requiredWoodPlanks(player);
+            if (neededPlanks == 0 || player.getInventory().countItem(woodPlankOutput(player.getInventory())) >= neededPlanks) {
+                woodPlanksDone = true;
+            } else {
+                Item planks = woodPlankOutput(player.getInventory());
+                if (planks == null) {
+                    status = "Wood gathered, but no supported log or plank type is available for recipe-book crafting";
+                    return;
+                }
+                if (player.getInventory().countItem(logForPlanks(planks)) > 0) {
+                    if (!recipeBook.isUnlocked(planks, player.level())) {
+                        status = "Waiting for the server to unlock the matching planks recipe";
+                        return;
+                    }
+                    SurvivalCrafting.Result result = crafting.craftMax(planks, recipeBook);
+                    if (result == SurvivalCrafting.Result.CRAFTED) {
+                        woodPlanksDone = true;
+                        status = "Planks crafted";
+                    } else {
+                        status = craftingStatus("Crafting planks", result);
+                    }
+                    return;
+                }
+                status = "Not enough matching planks. Gather more logs of the same wood type.";
+                return;
+            }
+        }
+
         if (!woodSticksDone) {
             if (player.getInventory().countItem(Items.STICK) >= 8) {
                 woodSticksDone = true;
@@ -517,8 +539,6 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     status = "Crafting table crafted; waiting for the server to unlock the sticks recipe";
                     return;
                 }
-                // One recipe placement at a time preserves planks for the
-                // wooden tools instead of converting every plank into sticks.
                 SurvivalCrafting.Result result = crafting.craftOnce(Items.STICK, recipeBook);
                 if (result == SurvivalCrafting.Result.CRAFTED) {
                     status = "Crafted a batch of sticks; preparing the next batch if needed";
