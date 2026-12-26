@@ -24,6 +24,8 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
 
@@ -47,6 +49,7 @@ final class SurvivalCrafting {
     private int waitTicks;
     private int inventoryCountBeforeCraft;
     private boolean resultClickSent;
+    private boolean pendingManualCraft;
 
     SurvivalCrafting(IBaritone baritone) {
         this.baritone = baritone;
@@ -133,7 +136,32 @@ final class SurvivalCrafting {
 
         var recipe = recipeBook.findUnlocked(output, player.level());
         if (recipe.isEmpty()) {
-            return Result.NOT_READY;
+            // Some worlds/servers do not send the crafting-table recipe-book
+            // unlock even after the player has four planks. The 2x2 inventory
+            // grid can still craft it normally, so arrange the ingredients
+            // with ordinary container clicks instead of waiting forever.
+            if (output != Items.CRAFTING_TABLE || !(menu instanceof InventoryMenu)) {
+                return Result.NOT_READY;
+            }
+            int sourceSlot = findPlankStack(menu);
+            if (sourceSlot < 0 || menu.slots.get(sourceSlot).getItem().getCount() < 4) {
+                return Result.NOT_READY;
+            }
+            var controller = baritone.getPlayerContext().playerController();
+            controller.windowClick(menu.containerId, sourceSlot, 0, ContainerInput.PICKUP, player);
+            for (int gridSlot = 1; gridSlot <= 4; gridSlot++) {
+                controller.windowClick(menu.containerId, gridSlot, 1, ContainerInput.PICKUP, player);
+            }
+            controller.windowClick(menu.containerId, sourceSlot, 0, ContainerInput.PICKUP, player);
+
+            pendingOutput = output;
+            pendingRecipe = null;
+            pendingContainerId = menu.containerId;
+            inventoryCountBeforeCraft = player.getInventory().countItem(output);
+            resultClickSent = false;
+            pendingManualCraft = true;
+            waitTicks = 10;
+            return Result.REQUESTED;
         }
 
         var connection = baritone.getPlayerContext().minecraft().getConnection();
@@ -142,12 +170,23 @@ final class SurvivalCrafting {
         }
         pendingOutput = output;
         pendingRecipe = recipe.get();
+        pendingManualCraft = false;
         pendingContainerId = menu.containerId;
         inventoryCountBeforeCraft = player.getInventory().countItem(output);
         resultClickSent = false;
         waitTicks = 10;
         connection.send(new ServerboundPlaceRecipePacket(menu.containerId, pendingRecipe, craftAll));
         return Result.REQUESTED;
+    }
+
+    private int findPlankStack(AbstractContainerMenu menu) {
+        for (int slot = 9; slot < menu.slots.size(); slot++) {
+            var stack = menu.slots.get(slot).getItem();
+            if (!stack.isEmpty() && stack.is(ItemTags.PLANKS) && stack.getCount() >= 4) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     private boolean isEquipped(Player player, Item output) {
@@ -195,5 +234,6 @@ final class SurvivalCrafting {
         waitTicks = 0;
         inventoryCountBeforeCraft = 0;
         resultClickSent = false;
+        pendingManualCraft = false;
     }
 }
