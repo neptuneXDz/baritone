@@ -991,8 +991,8 @@ final class SurvivalProgression implements AbstractGameEventListener {
                     + (player.getInventory().countItem(Items.FURNACE) > 0 ? 0 : 8);
             case IRON -> requiredEquipmentMaterials(player, Tier.IRON);
             case DIAMOND -> requiredEquipmentMaterials(player, Tier.DIAMOND);
-            // 33 gold ingots cover a complete gold tool and armour set.
-            case GOLD -> 33;
+            // Gold is a resource-only target; gather exactly 32 raw gold or ingots.
+            case GOLD -> 32;
             case ANCIENT_DEBRIS -> 4;
         };
     }
