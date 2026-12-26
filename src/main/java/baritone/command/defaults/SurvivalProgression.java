@@ -337,11 +337,20 @@ final class SurvivalProgression implements AbstractGameEventListener {
             failedAttempts = 0;
         }
         Item selectedWoodPlanks = tier == Tier.WOOD ? woodPlankOutput(player.getInventory()) : null;
+        Item selectedWoodLog = selectedWoodPlanks == null ? null : logForPlanks(selectedWoodPlanks);
+        boolean canCraftStarterPlanks = selectedWoodPlanks != null
+                && selectedWoodLog != null
+                && player.getInventory().countItem(selectedWoodLog) > 0
+                && recipeBook.isUnlocked(selectedWoodPlanks, player.level());
+        boolean canCraftStarterTable = selectedWoodPlanks != null
+                && player.getInventory().countItem(selectedWoodPlanks) >= 4
+                && recipeBook.isUnlocked(Items.CRAFTING_TABLE, player.level());
+        // Do not stop mining merely because the first log entered inventory.
+        // Only hand control to crafting when the server has actually unlocked
+        // the recipe needed for the next step; otherwise keep gathering.
         boolean readyToCraftWoodTable = tier == Tier.WOOD
                 && player.getInventory().countItem(Items.CRAFTING_TABLE) == 0
-                && selectedWoodPlanks != null
-                && (player.getInventory().countItem(selectedWoodPlanks) >= 4
-                    || player.getInventory().countItem(logForPlanks(selectedWoodPlanks)) > 0);
+                && (canCraftStarterPlanks || canCraftStarterTable);
         if (count >= target || readyToCraftWoodTable) {
             if (mining) {
                 baritone.getMineProcess().cancel();
